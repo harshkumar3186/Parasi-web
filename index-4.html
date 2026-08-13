@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parasi &amp; Belawadh WSS — LE200543 | JJM Performance Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink-900:#0B2226; --ink-800:#0F2A2E; --ink-700:#132F34;
+    --steel-600:#2B6E8F; --steel-400:#5FA1C0;
+    --concrete-300:#B9C4C2; --paper-100:#F1EDE4; --paper-050:#F8F6F0;
+    --amber-500:#E8A33D; --green-500:#4FA470; --red-500:#C2543F;
+    --line: rgba(241,237,228,0.14);
+    --shadow: 0 20px 60px rgba(5,20,23,0.45);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(95,161,192,0.16), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(232,163,61,0.10), transparent 60%),
+      var(--ink-900);
+    color:var(--paper-100); font-family:'Inter',sans-serif; min-height:100vh; -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--amber-500); color:var(--ink-900);}
+  a{ color:inherit; }
+
+  .statusbar{ display:flex; align-items:center; justify-content:space-between; padding:14px 24px;
+    border-bottom:1px solid var(--line); font-family:'JetBrains Mono',monospace; font-size:11px;
+    letter-spacing:0.08em; text-transform:uppercase; color:var(--concrete-300); position:sticky; top:0;
+    background:rgba(11,34,38,0.92); backdrop-filter:blur(10px); z-index:30; }
+  .statusbar .brand{display:flex; align-items:center; gap:10px; color:var(--paper-100); font-weight:600; text-decoration:none; }
+  .dot{width:7px; height:7px; border-radius:50%; background:var(--green-500); box-shadow:0 0 0 3px rgba(79,164,112,0.2);}
+  .statusbar .right{display:flex; align-items:center; gap:14px;}
+  @media (max-width:760px){ .statusbar .right span.hide-m{display:none;} }
+
+  .btn{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase;
+    padding:8px 14px; border-radius:2px; cursor:pointer; border:1px solid var(--line); background:transparent; color:var(--concrete-300); text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+  .btn:hover{ border-color:var(--steel-400); color:var(--paper-050); }
+  .btn.primary{ background:var(--steel-600); color:var(--paper-050); border-color:var(--steel-600); }
+  .btn.primary:hover{ background:var(--steel-400); border-color:var(--steel-400); }
+  .btn.amber{ background:var(--amber-500); color:var(--ink-900); border-color:var(--amber-500); font-weight:700; }
+  .btn svg{ width:13px; height:13px; }
+
+  /* ===== admin modal ===== */
+  #modalBackdrop{ position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center;
+    background:rgba(6,18,20,0.72); backdrop-filter:blur(4px); padding:20px; }
+  #modalBackdrop.show{ display:flex; }
+  .modal-card{ width:100%; max-width:380px; background:var(--ink-800); border:1px solid var(--line); border-radius:4px;
+    padding:32px 28px 26px; box-shadow:var(--shadow); position:relative; }
+  .modal-card::before{ content:""; position:absolute; top:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg, var(--steel-400), var(--amber-500)); }
+  .modal-eyebrow{ font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--steel-400); margin:0 0 6px; }
+  .modal-title{ font-family:'Space Grotesk',sans-serif; font-size:21px; font-weight:600; margin:0 0 20px; color:var(--paper-050); }
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--concrete-300); margin-bottom:7px; }
+  .field input{ width:100%; padding:11px 12px; font-size:14px; font-family:'JetBrains Mono',monospace;
+    background:rgba(241,237,228,0.05); border:1px solid var(--line); border-radius:2px; color:var(--paper-050); outline:none; }
+  .field input:focus{ border-color:var(--steel-400); background:rgba(241,237,228,0.08); }
+  .modal-error{ font-size:12px; color:var(--red-500); margin-top:10px; min-height:14px; font-family:'JetBrains Mono',monospace; }
+  .modal-close{ position:absolute; top:14px; right:14px; background:none; border:none; color:var(--concrete-300); font-size:18px; cursor:pointer; line-height:1; }
+
+  #dash{ max-width:1180px; margin:0 auto; padding:0 24px 80px; }
+
+  .hero{ padding:44px 0 36px; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:28px; align-items:flex-end; justify-content:space-between; position:relative; }
+  .hero-eyebrow{ font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--amber-500); margin:0 0 12px; display:flex; align-items:center; gap:10px; }
+  .hero-eyebrow::before{ content:""; width:26px; height:1px; background:var(--amber-500); display:inline-block; }
+  .hero h1{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:clamp(28px,4.6vw,42px); line-height:1.08; margin:0 0 12px; max-width:640px; color:var(--paper-050); }
+  .hero h1 span{ color:var(--steel-400); }
+  .hero p{ color:var(--concrete-300); font-size:14.5px; max-width:520px; line-height:1.65; margin:0; }
+  .hero-meta{ display:grid; grid-template-columns:repeat(2,auto); gap:16px 32px; font-family:'JetBrains Mono',monospace; font-size:12px; }
+  .hero-meta div span{ display:block; color:var(--concrete-300); font-size:10px; letter-spacing:.08em; text-transform:uppercase; margin-bottom:4px;}
+  .hero-meta div b{ color:var(--paper-050); font-weight:600; font-size:13.5px; }
+
+  /* blueprint grid backdrop accent for sub-pages */
+  .blueprint{ position:absolute; inset:0; pointer-events:none; opacity:0.5;
+    background-image: linear-gradient(rgba(95,161,192,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(95,161,192,0.07) 1px, transparent 1px);
+    background-size: 28px 28px; mask-image:linear-gradient(180deg, rgba(0,0,0,0.9), transparent 85%); }
+
+  .icon-badge{ width:38px; height:38px; border:1px solid var(--line); border-radius:3px; display:flex; align-items:center; justify-content:center; color:var(--steel-400); flex-shrink:0; background:rgba(95,161,192,0.06); }
+  .icon-badge svg{ width:19px; height:19px; }
+  .h2-row{ display:flex; align-items:center; gap:12px; }
+
+  .strip{ display:grid; grid-template-columns:repeat(4,1fr); gap:2px; margin:30px 0 0; border:1px solid var(--line); }
+  .strip figure{ margin:0; position:relative; aspect-ratio:3/4; overflow:hidden; background:#081619; }
+  .strip img{ width:100%; height:100%; object-fit:cover; display:block; transition:transform .5s ease; }
+  .strip figure:hover img{ transform:scale(1.06); }
+  .strip figcaption{ position:absolute; left:0; right:0; bottom:0; padding:9px 10px 8px; background:linear-gradient(0deg, rgba(8,22,25,0.92), transparent);
+    font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.05em; text-transform:uppercase; color:var(--paper-050); }
+  @media (max-width:760px){ .strip{ grid-template-columns:repeat(2,1fr);} }
+
+  .section{ padding:46px 0 0; position:relative; }
+  .section-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:26px; gap:20px; flex-wrap:wrap; }
+  .section-head h2{ font-family:'Space Grotesk',sans-serif; font-size:21px; font-weight:600; margin:0; color:var(--paper-050); }
+  .section-head .note{ font-size:12.5px; color:var(--concrete-300); font-family:'JetBrains Mono',monospace; }
+
+  /* aggregate gauges */
+  .kpi-grid{ display:grid; grid-template-columns:repeat(5,1fr); gap:1px; background:var(--line); border:1px solid var(--line); }
+  @media (max-width:920px){ .kpi-grid{ grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:520px){ .kpi-grid{ grid-template-columns:1fr;} }
+  .kpi-card{ background:var(--ink-800); padding:22px 16px 20px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .gauge-wrap{ position:relative; width:112px; height:112px; }
+  .gauge-wrap svg{ transform:rotate(-90deg); }
+  .gauge-bg{ fill:none; stroke:rgba(241,237,228,0.08); stroke-width:8; }
+  .gauge-fg{ fill:none; stroke-width:8; stroke-linecap:round; transition:stroke-dashoffset 1.1s cubic-bezier(.34,1.2,.4,1); }
+  .gauge-value{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .gauge-value b{ font-family:'JetBrains Mono',monospace; font-size:22px; font-weight:700; color:var(--paper-050); line-height:1; }
+  .gauge-value span{ font-family:'JetBrains Mono',monospace; font-size:9.5px; color:var(--concrete-300); margin-top:3px; }
+  .kpi-label{ font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:600; color:var(--paper-050); line-height:1.3; }
+
+  /* roster tables */
+  .roster{ display:flex; flex-direction:column; gap:1px; }
+  .roster-card{ background:var(--ink-800); border:1px solid var(--line); margin-bottom:14px; }
+  .roster-head{ display:flex; align-items:center; justify-content:space-between; padding:16px 18px; border-bottom:1px solid var(--line); flex-wrap:wrap; gap:10px; }
+  .roster-head h3{ font-family:'Space Grotesk',sans-serif; font-size:15.5px; font-weight:600; margin:0; color:var(--paper-050); }
+  .roster-head .cnt{ font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--concrete-300); letter-spacing:.05em; text-transform:uppercase; }
+  .roster-head .avg-pill{ font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; border:1px solid currentColor; }
+  .table-wrap{ overflow-x:auto; }
+  .table-wrap.scroll{ max-height:560px; overflow-y:auto; }
+  table.rtable{ width:100%; border-collapse:collapse; font-family:'JetBrains Mono',monospace; font-size:12px; min-width:760px; }
+  table.rtable th{ text-align:left; padding:10px 14px; color:var(--concrete-300); font-weight:500; font-size:10px; letter-spacing:.06em; text-transform:uppercase; border-bottom:1px solid var(--line); white-space:nowrap; }
+  table.rtable td{ padding:9px 14px; border-bottom:1px solid var(--line); color:var(--paper-050); white-space:nowrap; }
+  table.rtable tr:last-child td{ border-bottom:none; }
+  table.rtable td.name{ font-family:'Inter',sans-serif; font-weight:600; font-size:13px; white-space:normal; }
+  table.rtable td.role{ color:var(--concrete-300); font-size:11px; }
+  table.rtable thead th{ position:sticky; top:0; background:var(--ink-800); z-index:2; }
+  table.rtable.big td, table.rtable.big th{ padding:8px 12px; }
+  table.rtable.big{ min-width:980px; font-size:11.5px; }
+  .mark-input{ width:56px; padding:6px 7px; background:rgba(241,237,228,0.06); border:1px solid var(--line); border-radius:2px; color:var(--paper-050); font-family:'JetBrains Mono',monospace; font-size:12px; text-align:center; }
+  .mark-input:focus{ outline:none; border-color:var(--steel-400); }
+  .avg-cell{ font-weight:700; }
+  .avg-chip, .cat-pill{ display:inline-block; padding:3px 9px; border-radius:20px; border:1px solid currentColor; font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; }
+  .cat-A{ color:var(--red-500); } .cat-B{ color:var(--amber-500); } .cat-C{ color:var(--green-500); } .cat-none{ color:#8CA09E; }
+
+  /* registers: search + filter toolbar */
+  .reg-toolbar{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:16px 18px; border-bottom:1px solid var(--line); }
+  .reg-search{ flex:1; min-width:200px; max-width:360px; padding:9px 12px; background:rgba(241,237,228,0.05); border:1px solid var(--line); border-radius:2px; color:var(--paper-050); font-family:'JetBrains Mono',monospace; font-size:12.5px; outline:none; }
+  .reg-search:focus{ border-color:var(--steel-400); }
+  .reg-count{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--concrete-300); white-space:nowrap; margin-left:auto; }
+  .loc-filter{ padding:9px 10px; background:rgba(241,237,228,0.05); border:1px solid var(--line); border-radius:2px; color:var(--paper-050); font-family:'JetBrains Mono',monospace; font-size:11.5px; }
+  .legend-row{ display:flex; gap:18px; flex-wrap:wrap; padding:14px 18px; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--concrete-300); border-bottom:1px solid var(--line); }
+  .legend-row span{ display:inline-flex; align-items:center; gap:6px; }
+  .legend-dot{ width:9px; height:9px; border-radius:50%; display:inline-block; }
+
+  .stat-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); margin-bottom:14px; }
+  .stat-cell{ background:var(--ink-800); padding:18px 16px; }
+  .stat-cell .n{ font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:700; color:var(--paper-050); }
+  .stat-cell .l{ font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--concrete-300); margin-top:5px; }
+
+  /* register nav cards on home */
+  .reg-nav{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:760px){ .reg-nav{ grid-template-columns:1fr; } }
+  .reg-card{ position:relative; min-height:230px; border:1px solid var(--line); overflow:hidden; display:flex; align-items:flex-end; text-decoration:none; color:inherit; }
+  .reg-card img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:saturate(1.05) brightness(0.5); transition:transform .5s ease, filter .3s ease; }
+  .reg-card:hover img{ transform:scale(1.06); filter:brightness(0.4); }
+  .reg-card .overlay{ position:relative; z-index:1; padding:24px; width:100%; background:linear-gradient(0deg, rgba(8,22,25,0.94), rgba(8,22,25,0.08) 75%); }
+  .reg-card .eyebrow{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--steel-400); margin:0 0 8px; display:flex; align-items:center; gap:8px; }
+  .reg-card h3{ font-family:'Space Grotesk',sans-serif; font-size:21px; margin:0 0 8px; color:var(--paper-050); }
+  .reg-card p{ font-size:12.5px; color:var(--concrete-300); margin:0 0 16px; line-height:1.55; max-width:340px; }
+  .reg-card .go{ display:inline-flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--paper-050); }
+  .reg-card .go svg{ width:14px; height:14px; transition:transform .2s; }
+  .reg-card:hover .go svg{ transform:translateX(4px); }
+
+  .panel{ margin-top:46px; border:1px solid var(--line); background:var(--ink-800); display:grid; grid-template-columns:1.1fr 1fr; }
+  @media (max-width:760px){ .panel{ grid-template-columns:1fr; } }
+  .panel-copy{ padding:32px 30px; }
+  .panel-copy h3{ font-family:'Space Grotesk',sans-serif; font-size:18px; margin:0 0 12px; color:var(--paper-050); }
+  .panel-copy p{ color:var(--concrete-300); font-size:13.5px; line-height:1.75; margin:0 0 12px; }
+  .taglist{ display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .taglist span{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.05em; text-transform:uppercase; padding:6px 11px; border:1px solid var(--line); color:var(--concrete-300); border-radius:2px; }
+  .panel-img{ position:relative; min-height:240px; }
+  .panel-img img{ width:100%; height:100%; object-fit:cover; display:block; }
+
+  footer{ margin-top:54px; padding-top:20px; border-top:1px solid var(--line); font-family:'JetBrains Mono',monospace; font-size:11px; color:rgba(185,196,194,0.55); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+  .toast{ position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--ink-700); border:1px solid var(--steel-400); color:var(--paper-050);
+    font-family:'JetBrains Mono',monospace; font-size:12px; padding:11px 20px; border-radius:3px; opacity:0; pointer-events:none; transition:all .35s ease; z-index:80; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+</style>
+</head>
+<body>
+
+  <div id="modalBackdrop">
+    <div class="modal-card">
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+      <p class="modal-eyebrow">JJM · Restricted Access</p>
+      <h2 class="modal-title">Admin Sign In</h2>
+      <div class="field"><label for="uid">Admin ID</label><input id="uid" type="text" autocomplete="username" placeholder="Enter ID"></div>
+      <div class="field"><label for="pwd">Password</label><input id="pwd" type="password" autocomplete="current-password" placeholder="Enter password"></div>
+      <button class="btn primary" style="width:100%; padding:12px;" onclick="tryLogin()">Sign in</button>
+      <p class="modal-error" id="modalError"></p>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <a href="index.html" class="brand"><span class="dot"></span> JJM · L&amp;T PARASI-BELAWADH WSS</a>
+    <div class="right">
+      <span class="hide-m">SCHEME LE200543</span>
+      <span id="clock" class="hide-m">--:--:--</span>
+      <span id="authArea"></span>
+    </div>
+  </div>
+
+  <div id="dash">
+    <section class="hero">
+      <div>
+        <p class="hero-eyebrow">Jal Jeevan Mission &nbsp;/&nbsp; Har Ghar Jal</p>
+        <h1>Parasi &amp; Belawadh <span>Water Supply Scheme</span></h1>
+        <p>Field performance console tracking pump-house and valve-operator readiness across the treatment and distribution network executed by L&amp;T under Scheme LE200543.</p>
+      </div>
+      <div class="hero-meta">
+        <div><span>Scheme ID</span><b>LE200543</b></div>
+        <div><span>Contractor</span><b>L&amp;T Construction</b></div>
+        <div><span>Plant Supervisor</span><b>Dharmendra Kumar Vaishya</b></div>
+        <div><span>Status</span><b style="color:var(--green-500);">Operational</b></div>
+      </div>
+      <div class="strip">
+        <figure><img src="assets/wtp-tank.jpg" alt="Water Treatment Plant clariflocculator"><figcaption>WTP — Clariflocculator</figcaption></figure>
+        <figure><img src="assets/clarifiers.jpg" alt="Clarifier units"><figcaption>Clarifier Bay</figcaption></figure>
+        <figure><img src="assets/reservoir.jpg" alt="Clear water reservoir"><figcaption>Clear Water Reservoir</figcaption></figure>
+        <figure><img src="assets/bypass-channel.jpg" alt="Bypass channel and sluice gates"><figcaption>Bypass Channel</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Scheme-wide Averages</h2><span class="note" id="ratedNote">Loading…</span></div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Team Roster &amp; Marks</h2>
+        <span class="note">Plant Supervisor · WTP · 8 Pump Houses · Valve Operators — scale 0–10</span>
+      </div>
+      <div class="roster" id="rosterContainer"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Monthly Lab Data — Raw Water Inlet</h2>
+        <span class="note">August 2026 · filled by lab in-charge</span>
+      </div>
+      <div class="roster-card">
+        <div class="roster-head">
+          <h3>Raw Water Inlet</h3>
+          <span class="cnt">8 parameters · August reading</span>
+        </div>
+        <div class="table-wrap">
+          <table class="rtable">
+            <thead><tr>
+              <th>S.No.</th><th>Parameter</th><th>Test Method / Standard</th><th>Permissible Limit</th><th>August Value</th><th>Status</th>
+            </tr></thead>
+            <tbody id="labTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Asset Registers</h2>
+        <span class="note">Full instrumentation &amp; equipment records, pulled from site documentation</span>
+      </div>
+      <div class="reg-nav">
+        <a class="reg-card" href="instruments.html">
+          <img src="assets/wtp-tank.jpg" alt="WTP instrumentation">
+          <div class="overlay">
+            <p class="eyebrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><circle cx="12" cy="13" r="8"/><path d="M12 13 L16 9"/><path d="M12 5 L12 6.5"/><path d="M5 13 L6.5 13"/><path d="M19 13 L17.5 13"/></svg>
+              Instrumentation
+            </p>
+            <h3>Instrument Master List &amp; Calibration Register</h3>
+            <p>365 field instruments across WTP &amp; Intake with tag numbers, ranges, signal types and calibration due status — plus the full 365-entry calibration register.</p>
+            <span class="go">View full register
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+          </div>
+        </a>
+        <a class="reg-card" href="equipment.html">
+          <img src="assets/reservoir.jpg" alt="Equipment classification">
+          <div class="overlay">
+            <p class="eyebrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.1 2.1-2-2z"/></svg>
+              Equipment
+            </p>
+            <h3>Equipment Criticality Classification Register</h3>
+            <p>1,018 equipment items across 23 locations, classified Category A/B/C for shutdown risk — with the full location-wise summary and searchable register.</p>
+            <span class="go">View full register
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-copy">
+        <h3>About this Scheme</h3>
+        <p>The Parasi &amp; Belawadh Water Supply Scheme is being delivered under the Jal Jeevan Mission to provide functional household tap connections to every rural household. The team above manages intake, treatment, clear-water storage, pump houses and valve operations along the distribution network shown above.</p>
+        <p>Marks are entered by the Plant Supervisor / Implementation Support Agency and are visible to all visitors of this console. Only signed-in admins can edit them.</p>
+        <div class="taglist"><span>Clariflocculation</span><span>Clear Water Reservoir</span><span>Bypass Channel</span><span>Rural FHTC Distribution</span></div>
+      </div>
+      <div class="panel-img"><img src="assets/reservoir.jpg" alt="Overhead view of the clear water reservoir"></div>
+    </section>
+
+    <footer>
+      <span>© 2026 L&amp;T — Parasi &amp; Belawadh WSS · Jal Jeevan Mission</span>
+      <span id="lastSaved">Marks not yet updated</span>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  const VALID_ID = "parasibelawadh";
+  const VALID_PW = "Parasi@0108";
+  let isAdmin = false;
+  let marksData = {};
+  let labData = {};
+
+  const labParams = [
+    { no:1, id:"lab-ph",       name:"pH",                    method:"pH Meter",        limit:"6.5 – 8.5" },
+    { no:2, id:"lab-tds",      name:"TDS, mg/L",              method:"TDS Meter",       limit:"500" },
+    { no:3, id:"lab-turb",     name:"Turbidity, NTU",         method:"Turbidity Meter", limit:"1 – 5" },
+    { no:4, id:"lab-alk",      name:"Alkalinity, mg/L",       method:"Titration",       limit:"600" },
+    { no:5, id:"lab-hard",     name:"Hardness",               method:"Titration",       limit:"600" },
+    { no:6, id:"lab-clcons",   name:"Chlorine Consumption",   method:"Calculate",       limit:"—" },
+    { no:7, id:"lab-chemcons", name:"Chemical Consumption",   method:"Calculate",       limit:"—" },
+    { no:8, id:"lab-resid",    name:"Residual Chlorine",      method:"Chlorine Kit",    limit:"0.20 – 1" },
+  ];
+
+  function labStatus(value, limit){
+    if(value===undefined || value===null || value==="" || limit==="—") return {text:"—", color:"#8CA09E"};
+    const v = parseFloat(value); if(isNaN(v)) return {text:"—", color:"#8CA09E"};
+    if(limit.includes("–") || limit.includes("-")){
+      const parts = limit.split(/–|-/).map(s=>parseFloat(s.trim()));
+      if(parts.length===2 && !isNaN(parts[0]) && !isNaN(parts[1])){
+        return (v>=parts[0] && v<=parts[1]) ? {text:"Within Limit", color:"#4FA470"} : {text:"Out of Limit", color:"#C2543F"};
+      }
+    } else {
+      const max = parseFloat(limit);
+      if(!isNaN(max)) return (v<=max) ? {text:"Within Limit", color:"#4FA470"} : {text:"Out of Limit", color:"#C2543F"};
+    }
+    return {text:"—", color:"#8CA09E"};
+  }
+
+  function renderLabTable(){
+    const body = document.getElementById('labTableBody'); body.innerHTML = "";
+    labParams.forEach(p=>{
+      const v = labData[p.id] !== undefined ? labData[p.id] : "";
+      const st = labStatus(v, p.limit);
+      const valueCell = isAdmin
+        ? `<td><input class="mark-input" style="width:84px;" type="text" value="${v}" data-labid="${p.id}" placeholder="Enter"></td>`
+        : `<td>${v===""?"—":v}</td>`;
+      const row = document.createElement('tr');
+      row.innerHTML = `<td>${p.no}</td><td class="name">${p.name}</td><td class="role">${p.method}</td><td>${p.limit}</td>${valueCell}<td><span class="avg-chip" style="color:${st.color};">${st.text}</span></td>`;
+      body.appendChild(row);
+    });
+  }
+
+  const KPIS = [
+    { key:"reply", label:"Avg. Reply Cycle Time" },
+    { key:"quiz",  label:"Quiz Marks" },
+    { key:"tech",  label:"Technical Knowledge" },
+    { key:"maint", label:"Preventive Maintenance" },
+    { key:"solve", label:"Problem Solving Skill" },
+  ];
+
+  const sections = [
+    { title:"Plant Supervisor", people:[ {name:"Dharmendra Kumar Vaishya", role:"Plant Supervisor"} ] },
+    { title:"WTP", people:[ {name:"Deepak"},{name:"Manish"},{name:"Suraj"} ] },
+    { title:"Khadiya Pump House", people:[ {name:"Vishal Chandrabhushan"},{name:"Ankit"} ] },
+    { title:"Jamsila Pump House", people:[ {name:"Rahul Kesari"},{name:"Dhiraj"},{name:"Jogira"} ] },
+    { title:"Parasi Pump House", people:[ {name:"Neeraj"},{name:"Prakash"},{name:"Govind"} ] },
+    { title:"Dibulganj Pump House", people:[ {name:"Vivek"},{name:"Dinesh"},{name:"Ibrar"} ] },
+    { title:"Lojhra Pump House", people:[ {name:"Arun"},{name:"Deepak"},{name:"Santosh Singh"} ] },
+    { title:"Lote Pump House", people:[ {name:"Deepak Yadav"},{name:"Dhiraj"},{name:"Aditya"} ] },
+    { title:"Bhadhra Pump House", people:[ {name:"Sanjay"},{name:"Manoj"},{name:"Sanjay"} ] },
+    { title:"Biyhwa Pump House", people:[ {name:"Sanjay"},{name:"Dev Kumar"},{name:"Amresh"} ] },
+    { title:"Valve Operators", people:[ {name:"Akhilesh"},{name:"Satish"},{name:"Aakash"},{name:"Indal"},{name:"Dhanu"},{name:"Bikesh"},{name:"Tulsidas"},{name:"Anil"},{name:"Suresh"},{name:"Arjun"},{name:"Banarasi"} ] },
+  ];
+  sections.forEach((sec,si)=> sec.people.forEach((p,pi)=> p.id = "op-"+si+"-"+pi ));
+
+  function colorFor(v){ if(v===null||v===undefined) return "#8CA09E"; if(v>=8) return "#4FA470"; if(v>=6) return "#E8A33D"; return "#C2543F"; }
+  function fmt(v){ return (v===null||v===undefined||v==="") ? "—" : Number(v).toFixed(1); }
+
+  function personAvg(id){
+    const m = marksData[id]; if(!m) return null;
+    const vals = KPIS.map(k=>m[k.key]).filter(v=>v!==null && v!==undefined && v!=="");
+    if(vals.length===0) return null;
+    return vals.reduce((a,b)=>a+Number(b),0)/vals.length;
+  }
+
+  function renderRoster(){
+    const c = document.getElementById('rosterContainer'); c.innerHTML = "";
+    sections.forEach(sec=>{
+      const avgs = sec.people.map(p=>personAvg(p.id)).filter(v=>v!==null);
+      const secAvg = avgs.length ? avgs.reduce((a,b)=>a+b,0)/avgs.length : null;
+      const card = document.createElement('div'); card.className = 'roster-card';
+      const col = colorFor(secAvg);
+      card.innerHTML = `
+        <div class="roster-head">
+          <h3>${sec.title}</h3>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span class="cnt">${sec.people.length} member${sec.people.length>1?'s':''}</span>
+            <span class="avg-pill" style="color:${col};">${fmt(secAvg)} / 10</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="rtable">
+            <thead><tr>
+              <th>Name</th>${sec.people[0].role?'<th>Role</th>':''}
+              ${KPIS.map(k=>`<th>${k.label}</th>`).join('')}
+              <th>Average</th>
+            </tr></thead>
+            <tbody>
+              ${sec.people.map(p=>{
+                const m = marksData[p.id] || {};
+                const avg = personAvg(p.id); const ac = colorFor(avg);
+                const cells = KPIS.map(k=>{
+                  const v = (m[k.key]!==undefined && m[k.key]!==null) ? m[k.key] : "";
+                  return isAdmin
+                    ? `<td><input class="mark-input" type="number" min="0" max="10" step="0.1" value="${v}" data-id="${p.id}" data-k="${k.key}"></td>`
+                    : `<td>${fmt(v)}</td>`;
+                }).join('');
+                return `<tr>
+                  <td class="name">${p.name}</td>
+                  ${sec.people[0].role? `<td class="role">${p.role||''}</td>` : ''}
+                  ${cells}
+                  <td class="avg-cell"><span class="avg-chip" style="color:${ac};">${fmt(avg)}</span></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>`;
+      c.appendChild(card);
+    });
+  }
+
+  function renderAggregateGauges(){
+    const grid = document.getElementById('kpiGrid'); grid.innerHTML = "";
+    const R = 48, C = 2*Math.PI*R;
+    let allPeople = []; sections.forEach(s=>allPeople = allPeople.concat(s.people));
+    let ratedCount = allPeople.filter(p=>personAvg(p.id)!==null).length;
+    document.getElementById('ratedNote').textContent = ratedCount + " of " + allPeople.length + " staff rated";
+
+    KPIS.forEach(k=>{
+      const vals = allPeople.map(p=>{ const m=marksData[p.id]; return m && m[k.key]!==undefined && m[k.key]!=="" ? Number(m[k.key]) : null; }).filter(v=>v!==null);
+      const avg = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
+      const col = colorFor(avg);
+      const card = document.createElement('div'); card.className='kpi-card';
+      card.innerHTML = `
+        <div class="gauge-wrap">
+          <svg width="112" height="112" viewBox="0 0 112 112">
+            <circle class="gauge-bg" cx="56" cy="56" r="${R}"></circle>
+            <circle class="gauge-fg" cx="56" cy="56" r="${R}" stroke="${col}" stroke-dasharray="${C}" stroke-dashoffset="${C}"></circle>
+          </svg>
+          <div class="gauge-value"><b>${fmt(avg)}</b><span>/ 10</span></div>
+        </div>
+        <div class="kpi-label">${k.label}</div>`;
+      grid.appendChild(card);
+      const fg = card.querySelector('.gauge-fg');
+      requestAnimationFrame(()=>{ setTimeout(()=>{ const off = avg===null ? C : C-(avg/10)*C; fg.style.strokeDashoffset = off; }, 100); });
+    });
+  }
+
+  function renderAll(){ renderRoster(); renderAggregateGauges(); renderLabTable(); }
+
+  function renderAuthArea(){
+    const el = document.getElementById('authArea');
+    if(isAdmin){
+      el.innerHTML = `<button class="btn amber" onclick="saveAll()" style="margin-right:8px;">Save Changes</button><button class="btn" onclick="doLogout()">Sign out</button>`;
+    } else {
+      el.innerHTML = `<button class="btn primary" onclick="openModal()">Admin Sign In</button>`;
+    }
+  }
+
+  function openModal(){ document.getElementById('modalBackdrop').classList.add('show'); document.getElementById('modalError').textContent=''; }
+  function closeModal(){ document.getElementById('modalBackdrop').classList.remove('show'); }
+  document.getElementById('modalBackdrop').addEventListener('click', e=>{ if(e.target.id==='modalBackdrop') closeModal(); });
+
+  function tryLogin(){
+    const id = document.getElementById('uid').value.trim();
+    const pw = document.getElementById('pwd').value;
+    if(id===VALID_ID && pw===VALID_PW){
+      isAdmin = true; closeModal(); renderAuthArea(); renderAll(); showToast("Signed in — data is now editable");
+    } else {
+      document.getElementById('modalError').textContent = 'Invalid ID or password.';
+    }
+  }
+  function doLogout(){ isAdmin=false; renderAuthArea(); renderAll(); showToast("Signed out"); }
+
+  async function saveAll(){
+    document.querySelectorAll('.mark-input[data-id]').forEach(inp=>{
+      const id = inp.dataset.id, k = inp.dataset.k, v = inp.value;
+      if(!marksData[id]) marksData[id] = {};
+      marksData[id][k] = v === "" ? null : Math.max(0, Math.min(10, Number(v)));
+    });
+    document.querySelectorAll('.mark-input[data-labid]').forEach(inp=>{
+      labData[inp.dataset.labid] = inp.value;
+    });
+    try{
+      const r1 = await window.storage.set('operator-marks', JSON.stringify(marksData), true);
+      const r2 = await window.storage.set('lab-data', JSON.stringify(labData), true);
+      if(r1 && r2){
+        showToast("Saved — visible to all visitors");
+        document.getElementById('lastSaved').textContent = "Data last updated " + new Date().toLocaleString('en-IN');
+      } else { showToast("Save failed — please try again"); }
+    }catch(e){ showToast("Save failed — please try again"); }
+    renderAll();
+  }
+
+  function showToast(msg){
+    const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'), 2600);
+  }
+
+  function tickClock(){ const el=document.getElementById('clock'); if(el) el.textContent = new Date().toLocaleTimeString('en-IN',{hour12:false}); }
+  setInterval(tickClock,1000); tickClock();
+
+  document.getElementById('pwd')?.addEventListener('keydown', e=>{ if(e.key==='Enter') tryLogin(); });
+
+  async function init(){
+    renderAuthArea();
+    try{
+      const res = await window.storage.get('operator-marks', true);
+      marksData = res ? JSON.parse(res.value) : {};
+    }catch(e){ marksData = {}; }
+    try{
+      const res2 = await window.storage.get('lab-data', true);
+      labData = res2 ? JSON.parse(res2.value) : {};
+    }catch(e){ labData = {}; }
+    renderAll();
+  }
+  init();
+</script>
+</body>
+</html>
