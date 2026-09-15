@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pump House Availability &amp; Reliability | Parasi &amp; Belawadh WSS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink-900:#0B2226; --ink-800:#0F2A2E; --ink-700:#132F34;
+    --steel-600:#2B6E8F; --steel-400:#5FA1C0;
+    --concrete-300:#B9C4C2; --paper-100:#F1EDE4; --paper-050:#F8F6F0;
+    --amber-500:#E8A33D; --green-500:#4FA470; --red-500:#C2543F;
+    --line: rgba(241,237,228,0.14);
+    --shadow: 0 20px 60px rgba(5,20,23,0.45);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(95,161,192,0.16), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(232,163,61,0.10), transparent 60%),
+      var(--ink-900);
+    color:var(--paper-100); font-family:'Inter',sans-serif; min-height:100vh; -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--amber-500); color:var(--ink-900);}
+  a{ color:inherit; }
+
+  .statusbar{ display:flex; align-items:center; justify-content:space-between; padding:14px 24px;
+    border-bottom:1px solid var(--line); font-family:'JetBrains Mono',monospace; font-size:11px;
+    letter-spacing:0.08em; text-transform:uppercase; color:var(--concrete-300); position:sticky; top:0;
+    background:rgba(11,34,38,0.92); backdrop-filter:blur(10px); z-index:30; }
+  .statusbar .brand{display:flex; align-items:center; gap:10px; color:var(--paper-100); font-weight:600; text-decoration:none; }
+  .dot{width:7px; height:7px; border-radius:50%; background:var(--green-500); box-shadow:0 0 0 3px rgba(79,164,112,0.2);}
+  .statusbar .right{display:flex; align-items:center; gap:14px;}
+  @media (max-width:760px){ .statusbar .right span.hide-m{display:none;} }
+
+  .btn{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase;
+    padding:8px 14px; border-radius:2px; cursor:pointer; border:1px solid var(--line); background:transparent; color:var(--concrete-300); text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+  .btn:hover{ border-color:var(--steel-400); color:var(--paper-050); }
+  .btn.primary{ background:var(--steel-600); color:var(--paper-050); border-color:var(--steel-600); }
+  .btn.primary:hover{ background:var(--steel-400); border-color:var(--steel-400); }
+  .btn.amber{ background:var(--amber-500); color:var(--ink-900); border-color:var(--amber-500); font-weight:700; }
+  .btn svg{ width:13px; height:13px; }
+
+  /* ===== admin modal ===== */
+  #modalBackdrop{ position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center;
+    background:rgba(6,18,20,0.72); backdrop-filter:blur(4px); padding:20px; }
+  #modalBackdrop.show{ display:flex; }
+  .modal-card{ width:100%; max-width:380px; background:var(--ink-800); border:1px solid var(--line); border-radius:4px;
+    padding:32px 28px 26px; box-shadow:var(--shadow); position:relative; }
+  .modal-card::before{ content:""; position:absolute; top:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg, var(--steel-400), var(--amber-500)); }
+  .modal-eyebrow{ font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--steel-400); margin:0 0 6px; }
+  .modal-title{ font-family:'Space Grotesk',sans-serif; font-size:21px; font-weight:600; margin:0 0 20px; color:var(--paper-050); }
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--concrete-300); margin-bottom:7px; }
+  .field input{ width:100%; padding:11px 12px; font-size:14px; font-family:'JetBrains Mono',monospace;
+    background:rgba(241,237,228,0.05); border:1px solid var(--line); border-radius:2px; color:var(--paper-050); outline:none; }
+  .field input:focus{ border-color:var(--steel-400); background:rgba(241,237,228,0.08); }
+  .modal-error{ font-size:12px; color:var(--red-500); margin-top:10px; min-height:14px; font-family:'JetBrains Mono',monospace; }
+  .modal-close{ position:absolute; top:14px; right:14px; background:none; border:none; color:var(--concrete-300); font-size:18px; cursor:pointer; line-height:1; }
+
+  #dash{ max-width:1180px; margin:0 auto; padding:0 24px 80px; }
+
+  .hero{ padding:44px 0 36px; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:28px; align-items:flex-end; justify-content:space-between; position:relative; }
+  .hero-eyebrow{ font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--amber-500); margin:0 0 12px; display:flex; align-items:center; gap:10px; }
+  .hero-eyebrow::before{ content:""; width:26px; height:1px; background:var(--amber-500); display:inline-block; }
+  .hero h1{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:clamp(28px,4.6vw,42px); line-height:1.08; margin:0 0 12px; max-width:640px; color:var(--paper-050); }
+  .hero h1 span{ color:var(--steel-400); }
+  .hero p{ color:var(--concrete-300); font-size:14.5px; max-width:520px; line-height:1.65; margin:0; }
+  .hero-meta{ display:grid; grid-template-columns:repeat(2,auto); gap:16px 32px; font-family:'JetBrains Mono',monospace; font-size:12px; }
+  .hero-meta div span{ display:block; color:var(--concrete-300); font-size:10px; letter-spacing:.08em; text-transform:uppercase; margin-bottom:4px;}
+  .hero-meta div b{ color:var(--paper-050); font-weight:600; font-size:13.5px; }
+
+  /* blueprint grid backdrop accent for sub-pages */
+  .blueprint{ position:absolute; inset:0; pointer-events:none; opacity:0.5;
+    background-image: linear-gradient(rgba(95,161,192,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(95,161,192,0.07) 1px, transparent 1px);
+    background-size: 28px 28px; mask-image:linear-gradient(180deg, rgba(0,0,0,0.9), transparent 85%); }
+
+  .icon-badge{ width:38px; height:38px; border:1px solid var(--line); border-radius:3px; display:flex; align-items:center; justify-content:center; color:var(--steel-400); flex-shrink:0; background:rgba(95,161,192,0.06); }
+  .icon-badge svg{ width:19px; height:19px; }
+  .h2-row{ display:flex; align-items:center; gap:12px; }
+
+  .strip{ display:grid; grid-template-columns:repeat(4,1fr); gap:2px; margin:30px 0 0; border:1px solid var(--line); }
+  .strip figure{ margin:0; position:relative; aspect-ratio:3/4; overflow:hidden; background:#081619; }
+  .strip img{ width:100%; height:100%; object-fit:cover; display:block; transition:transform .5s ease; }
+  .strip figure:hover img{ transform:scale(1.06); }
+  .strip figcaption{ position:absolute; left:0; right:0; bottom:0; padding:9px 10px 8px; background:linear-gradient(0deg, rgba(8,22,25,0.92), transparent);
+    font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.05em; text-transform:uppercase; color:var(--paper-050); }
+  @media (max-width:760px){ .strip{ grid-template-columns:repeat(2,1fr);} }
+
+  .section{ padding:46px 0 0; position:relative; }
+  .section-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:26px; gap:20px; flex-wrap:wrap; }
+  .section-head h2{ font-family:'Space Grotesk',sans-serif; font-size:21px; font-weight:600; margin:0; color:var(--paper-050); }
+  .section-head .note{ font-size:12.5px; color:var(--concrete-300); font-family:'JetBrains Mono',monospace; }
+
+  /* aggregate gauges */
+  .kpi-grid{ display:grid; grid-template-columns:repeat(5,1fr); gap:1px; background:var(--line); border:1px solid var(--line); }
+  @media (max-width:920px){ .kpi-grid{ grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:520px){ .kpi-grid{ grid-template-columns:1fr;} }
+  .kpi-card{ background:var(--ink-800); padding:22px 16px 20px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .gauge-wrap{ position:relative; width:112px; height:112px; }
+  .gauge-wrap svg{ transform:rotate(-90deg); }
+  .gauge-bg{ fill:none; stroke:rgba(241,237,228,0.08); stroke-width:8; }
+  .gauge-fg{ fill:none; stroke-width:8; stroke-linecap:round; transition:stroke-dashoffset 1.1s cubic-bezier(.34,1.2,.4,1); }
+  .gauge-value{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .gauge-value b{ font-family:'JetBrains Mono',monospace; font-size:22px; font-weight:700; color:var(--paper-050); line-height:1; }
+  .gauge-value span{ font-family:'JetBrains Mono',monospace; font-size:9.5px; color:var(--concrete-300); margin-top:3px; }
+  .kpi-label{ font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:600; color:var(--paper-050); line-height:1.3; }
+
+  /* roster tables */
+  .roster{ display:flex; flex-direction:column; gap:1px; }
+  .roster-card{ background:var(--ink-800); border:1px solid var(--line); margin-bottom:14px; }
+  .roster-head{ display:flex; align-items:center; justify-content:space-between; padding:16px 18px; border-bottom:1px solid var(--line); flex-wrap:wrap; gap:10px; }
+  .roster-head h3{ font-family:'Space Grotesk',sans-serif; font-size:15.5px; font-weight:600; margin:0; color:var(--paper-050); }
+  .roster-head .cnt{ font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--concrete-300); letter-spacing:.05em; text-transform:uppercase; }
+  .roster-head .avg-pill{ font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; border:1px solid currentColor; }
+  .table-wrap{ overflow-x:auto; }
+  .table-wrap.scroll{ max-height:560px; overflow-y:auto; }
+  table.rtable{ width:100%; border-collapse:collapse; font-family:'JetBrains Mono',monospace; font-size:12px; min-width:760px; }
+  table.rtable th{ text-align:left; padding:10px 14px; color:var(--concrete-300); font-weight:500; font-size:10px; letter-spacing:.06em; text-transform:uppercase; border-bottom:1px solid var(--line); white-space:nowrap; }
+  table.rtable td{ padding:9px 14px; border-bottom:1px solid var(--line); color:var(--paper-050); white-space:nowrap; }
+  table.rtable tr:last-child td{ border-bottom:none; }
+  table.rtable td.name{ font-family:'Inter',sans-serif; font-weight:600; font-size:13px; white-space:normal; }
+  table.rtable td.role{ color:var(--concrete-300); font-size:11px; }
+  table.rtable thead th{ position:sticky; top:0; background:var(--ink-800); z-index:2; }
+  table.rtable.big td, table.rtable.big th{ padding:8px 12px; }
+  table.rtable.big{ min-width:980px; font-size:11.5px; }
+  .mark-input{ width:56px; padding:6px 7px; background:rgba(241,237,228,0.06); border:1px solid var(--line); border-radius:2px; color:var(--paper-050); font-family:'JetBrains Mono',monospace; font-size:12px; text-align:center; }
+  .mark-input:focus{ outline:none; border-color:var(--steel-400); }
+  .avg-cell{ font-weight:700; }
+  .avg-chip, .cat-pill{ display:inline-block; padding:3px 9px; border-radius:20px; border:1px solid currentColor; font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; }
+  .cat-A{ color:var(--red-500); } .cat-B{ color:var(--amber-500); } .cat-C{ color:var(--green-500); } .cat-none{ color:#8CA09E; }
+
+  /* registers: search + filter toolbar */
+  .reg-toolbar{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:16px 18px; border-bottom:1px solid var(--line); }
+  .reg-search{ flex:1; min-width:200px; max-width:360px; padding:9px 12px; background:rgba(241,237,228,0.05); border:1px solid var(--line); border-radius:2px; color:var(--paper-050); font-family:'JetBrains Mono',monospace; font-size:12.5px; outline:none; }
+  .reg-search:focus{ border-color:var(--steel-400); }
+  .reg-count{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--concrete-300); white-space:nowrap; margin-left:auto; }
+  .loc-filter{ padding:9px 10px; background:rgba(241,237,228,0.05); border:1px solid var(--line); border-radius:2px; color:var(--paper-050); font-family:'JetBrains Mono',monospace; font-size:11.5px; }
+  .legend-row{ display:flex; gap:18px; flex-wrap:wrap; padding:14px 18px; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--concrete-300); border-bottom:1px solid var(--line); }
+  .legend-row span{ display:inline-flex; align-items:center; gap:6px; }
+  .legend-dot{ width:9px; height:9px; border-radius:50%; display:inline-block; }
+
+  .stat-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); margin-bottom:14px; }
+  .stat-cell{ background:var(--ink-800); padding:18px 16px; }
+  .stat-cell .n{ font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:700; color:var(--paper-050); }
+  .stat-cell .l{ font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--concrete-300); margin-top:5px; }
+
+  /* register nav cards on home */
+  .reg-nav{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:760px){ .reg-nav{ grid-template-columns:1fr; } }
+  .reg-card{ position:relative; min-height:230px; border:1px solid var(--line); overflow:hidden; display:flex; align-items:flex-end; text-decoration:none; color:inherit; }
+  .reg-card img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:saturate(1.05) brightness(0.5); transition:transform .5s ease, filter .3s ease; }
+  .reg-card:hover img{ transform:scale(1.06); filter:brightness(0.4); }
+  .reg-card .overlay{ position:relative; z-index:1; padding:24px; width:100%; background:linear-gradient(0deg, rgba(8,22,25,0.94), rgba(8,22,25,0.08) 75%); }
+  .reg-card .eyebrow{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--steel-400); margin:0 0 8px; display:flex; align-items:center; gap:8px; }
+  .reg-card h3{ font-family:'Space Grotesk',sans-serif; font-size:21px; margin:0 0 8px; color:var(--paper-050); }
+  .reg-card p{ font-size:12.5px; color:var(--concrete-300); margin:0 0 16px; line-height:1.55; max-width:340px; }
+  .reg-card .go{ display:inline-flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--paper-050); }
+  .reg-card .go svg{ width:14px; height:14px; transition:transform .2s; }
+  .reg-card:hover .go svg{ transform:translateX(4px); }
+
+  .panel{ margin-top:46px; border:1px solid var(--line); background:var(--ink-800); display:grid; grid-template-columns:1.1fr 1fr; }
+  @media (max-width:760px){ .panel{ grid-template-columns:1fr; } }
+  .panel-copy{ padding:32px 30px; }
+  .panel-copy h3{ font-family:'Space Grotesk',sans-serif; font-size:18px; margin:0 0 12px; color:var(--paper-050); }
+  .panel-copy p{ color:var(--concrete-300); font-size:13.5px; line-height:1.75; margin:0 0 12px; }
+  .taglist{ display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .taglist span{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.05em; text-transform:uppercase; padding:6px 11px; border:1px solid var(--line); color:var(--concrete-300); border-radius:2px; }
+  .panel-img{ position:relative; min-height:240px; }
+  .panel-img img{ width:100%; height:100%; object-fit:cover; display:block; }
+
+  footer{ margin-top:54px; padding-top:20px; border-top:1px solid var(--line); font-family:'JetBrains Mono',monospace; font-size:11px; color:rgba(185,196,194,0.55); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+  .toast{ position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--ink-700); border:1px solid var(--steel-400); color:var(--paper-050);
+    font-family:'JetBrains Mono',monospace; font-size:12px; padding:11px 20px; border-radius:3px; opacity:0; pointer-events:none; transition:all .35s ease; z-index:80; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* ===== ppe modal ===== */
+  #ppeModalBackdrop{ position:fixed; inset:0; z-index:65; display:none; align-items:center; justify-content:center;
+    background:rgba(6,18,20,0.78); backdrop-filter:blur(4px); padding:20px; }
+  #ppeModalBackdrop.show{ display:flex; }
+  .ppe-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 0; border-bottom:1px solid var(--line); }
+  .ppe-row:last-child{ border-bottom:none; }
+  .ppe-row .ppe-label{ font-family:'Inter',sans-serif; font-size:13.5px; color:var(--paper-050); font-weight:600; }
+  .ppe-toggle{ display:flex; gap:6px; }
+  .ppe-btn{ font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.05em; text-transform:uppercase; padding:7px 14px; border-radius:20px; border:1px solid var(--line); background:transparent; color:var(--concrete-300); cursor:pointer; }
+  .ppe-btn.yes.active{ background:rgba(79,164,112,0.16); border-color:var(--green-500); color:var(--green-500); }
+  .ppe-btn.no.active{ background:rgba(194,84,63,0.16); border-color:var(--red-500); color:var(--red-500); }
+  .ppe-status-chip{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.06em; text-transform:uppercase; padding:3px 9px; border-radius:20px; border:1px solid currentColor; }
+  .ppe-status-chip.ok{ color:var(--green-500); }
+  .ppe-status-chip.req{ color:var(--red-500); font-weight:700; }
+
+  /* ===== role badge ===== */
+  .role-badge{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.08em; text-transform:uppercase; padding:4px 10px; border-radius:20px; border:1px solid var(--steel-400); color:var(--steel-400); margin-right:8px; }
+
+  /* ===== availability location cards ===== */
+  .loc-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
+  .loc-card{ background:var(--ink-800); border:1px solid var(--line); }
+  .loc-card summary{ list-style:none; cursor:pointer; padding:18px 20px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .loc-card summary::-webkit-details-marker{ display:none; }
+  .loc-card summary .lname{ font-family:'Space Grotesk',sans-serif; font-size:15px; font-weight:600; color:var(--paper-050); }
+  .loc-card summary .lsub{ font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--concrete-300); margin-top:3px; }
+  .avail-ring{ position:relative; width:56px; height:56px; flex-shrink:0; }
+  .avail-ring svg{ transform:rotate(-90deg); }
+  .avail-ring b{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700; color:var(--paper-050); }
+  .loc-body{ border-top:1px solid var(--line); padding:16px 20px 20px; }
+  .spark{ margin:6px 0 14px; }
+  .eq-list{ max-height:260px; overflow-y:auto; border:1px solid var(--line); border-radius:2px; }
+  .eq-row{ display:flex; align-items:center; gap:10px; padding:8px 12px; border-bottom:1px solid var(--line); font-family:'JetBrains Mono',monospace; font-size:11.5px; }
+  .eq-row:last-child{ border-bottom:none; }
+  .eq-row .desc{ flex:1; color:var(--paper-050); font-family:'Inter',sans-serif; font-size:12.5px; }
+  .eq-row .eid{ color:var(--concrete-300); font-size:10px; min-width:120px; }
+  .eq-row input[type=checkbox]{ width:15px; height:15px; accent-color:var(--red-500); }
+  .eq-row.down{ background:rgba(194,84,63,0.08); }
+  .locked-note{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--concrete-300); padding:10px 0 0; }
+
+  /* ===== cloud alerts ===== */
+  .cloud{ position:relative; margin-top:16px; padding:16px 18px 18px; border-radius:22px 22px 22px 4px; font-family:'Inter',sans-serif; }
+  .cloud-warn{ background:rgba(194,84,63,0.12); border:1px solid rgba(194,84,63,0.4); }
+  .cloud-good{ background:rgba(79,164,112,0.12); border:1px solid rgba(79,164,112,0.4); }
+  .cloud .ctitle{ font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.06em; text-transform:uppercase; font-weight:700; margin-bottom:6px; display:flex; align-items:center; gap:7px; }
+  .cloud-warn .ctitle{ color:var(--red-500); }
+  .cloud-good .ctitle{ color:var(--green-500); }
+  .cloud p.ctext{ font-size:12.5px; color:var(--paper-050); margin:0 0 10px; line-height:1.6; }
+  .cloud textarea{ width:100%; min-height:70px; padding:10px 12px; background:rgba(241,237,228,0.06); border:1px solid var(--line); border-radius:4px; color:var(--paper-050); font-family:'Inter',sans-serif; font-size:12.5px; resize:vertical; outline:none; }
+  .cloud textarea:focus{ border-color:var(--steel-400); }
+
+  /* ===== trend chart ===== */
+  .trend-wrap{ background:var(--ink-800); border:1px solid var(--line); padding:22px 24px 16px; }
+  .trend-note{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--concrete-300); margin-top:8px; }
+
+  /* ===== alert banner ===== */
+  .alert-banner{ display:flex; flex-wrap:wrap; gap:10px; padding:14px 18px; border:1px solid var(--line); background:var(--ink-800); margin-bottom:18px; }
+  .alert-chip{ font-family:'JetBrains Mono',monospace; font-size:11.5px; padding:7px 13px; border-radius:3px; display:flex; align-items:center; gap:8px; border:1px solid var(--line); }
+  .alert-chip b{ font-size:13px; }
+  .alert-ok{ color:var(--green-500); border-color:rgba(79,164,112,0.4); background:rgba(79,164,112,0.08); }
+  .alert-warn{ color:var(--amber-500); border-color:rgba(232,163,61,0.4); background:rgba(232,163,61,0.08); }
+  .alert-bad{ color:var(--red-500); border-color:rgba(194,84,63,0.4); background:rgba(194,84,63,0.08); }
+  .alert-info{ color:var(--steel-400); border-color:rgba(95,161,192,0.4); background:rgba(95,161,192,0.08); }
+
+  /* ===== tabs within a site card ===== */
+  .tab-row{ display:flex; gap:2px; margin-bottom:12px; border-bottom:1px solid var(--line); }
+  .tab-btn{ font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.05em; text-transform:uppercase; padding:9px 14px; background:transparent; border:none; color:var(--concrete-300); cursor:pointer; border-bottom:2px solid transparent; }
+  .tab-btn.active{ color:var(--paper-050); border-bottom-color:var(--steel-400); }
+  .tab-panel{ display:none; }
+  .tab-panel.active{ display:block; }
+  .mini-search{ width:100%; padding:8px 10px; margin-bottom:8px; background:rgba(241,237,228,0.05); border:1px solid var(--line); border-radius:2px; color:var(--paper-050); font-family:'JetBrains Mono',monospace; font-size:11.5px; outline:none; }
+  .mini-search:focus{ border-color:var(--steel-400); }
+
+  /* ===== instrument maintenance rows ===== */
+  .inst-row{ display:flex; align-items:center; gap:10px; padding:8px 12px; border-bottom:1px solid var(--line); font-family:'JetBrains Mono',monospace; font-size:11.5px; flex-wrap:wrap; }
+  .inst-row:last-child{ border-bottom:none; }
+  .inst-row .idesc{ flex:1; min-width:140px; color:var(--paper-050); font-family:'Inter',sans-serif; font-size:12.5px; }
+  .inst-row .itag{ color:var(--concrete-300); font-size:10px; min-width:110px; }
+  .inst-row input[type=date]{ padding:5px 7px; background:rgba(241,237,228,0.06); border:1px solid var(--line); border-radius:2px; color:var(--paper-050); font-family:'JetBrains Mono',monospace; font-size:11px; }
+  .status-chip{ font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; padding:3px 9px; border-radius:20px; border:1px solid currentColor; white-space:nowrap; }
+
+  /* ===== document cards ===== */
+  .doc-grid{ display:flex; flex-direction:column; gap:1px; background:var(--line); border:1px solid var(--line); }
+  .doc-card{ background:var(--ink-800); padding:18px 20px; display:flex; align-items:center; gap:16px; text-decoration:none; color:inherit; transition:background .15s; }
+  .doc-card:hover{ background:var(--ink-700); }
+  .doc-icon{ width:44px; height:44px; border:1px solid var(--line); border-radius:3px; display:flex; align-items:center; justify-content:center; color:var(--steel-400); flex-shrink:0; background:rgba(95,161,192,0.06); }
+  .doc-icon svg{ width:22px; height:22px; }
+  .doc-info{ flex:1; min-width:0; }
+  .doc-info h4{ font-family:'Space Grotesk',sans-serif; font-size:14.5px; font-weight:600; margin:0 0 4px; color:var(--paper-050); }
+  .doc-info p{ font-family:'Inter',sans-serif; font-size:12px; color:var(--concrete-300); margin:0; line-height:1.5; }
+  .doc-meta{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.05em; text-transform:uppercase; color:var(--concrete-300); margin-top:6px; display:flex; gap:10px; }
+  .doc-open{ flex-shrink:0; font-family:'JetBrains Mono',monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--paper-050); display:flex; align-items:center; gap:6px; padding:8px 13px; border:1px solid var(--line); border-radius:2px; }
+  .doc-card:hover .doc-open{ border-color:var(--steel-400); color:var(--steel-400); }
+
+  /* ===== site nav (multi-page) ===== */
+
+  /* ===== sortable table headers ===== */
+  th.sortable{ cursor:pointer; user-select:none; white-space:nowrap; }
+  th.sortable:hover{ color:var(--paper-050); }
+  th.sortable .arrow{ display:inline-block; margin-left:4px; opacity:0.4; font-size:9px; }
+  th.sortable.sort-asc .arrow, th.sortable.sort-desc .arrow{ opacity:1; color:var(--steel-400); }
+
+  /* ===== global search on home ===== */
+  .gsearch{ position:relative; max-width:420px; margin:0 auto 0; }
+  .gsearch input{ width:100%; padding:13px 16px 13px 42px; background:rgba(241,237,228,0.06); border:1px solid var(--line); border-radius:3px; color:var(--paper-050); font-family:'Inter',sans-serif; font-size:14px; outline:none; }
+  .gsearch input:focus{ border-color:var(--steel-400); }
+  .gsearch svg{ position:absolute; left:14px; top:50%; transform:translateY(-50%); width:16px; height:16px; color:var(--concrete-300); }
+  .gsearch-results{ position:absolute; top:calc(100% + 6px); left:0; right:0; background:var(--ink-800); border:1px solid var(--line); border-radius:3px; box-shadow:var(--shadow); max-height:340px; overflow-y:auto; z-index:20; display:none; }
+  .gsearch-results.show{ display:block; }
+  .gsearch-results a{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 14px; text-decoration:none; color:var(--paper-050); border-bottom:1px solid var(--line); font-size:12.5px; }
+  .gsearch-results a:last-child{ border-bottom:none; }
+  .gsearch-results a:hover{ background:var(--ink-700); }
+  .gsearch-results .gtag{ font-family:'JetBrains Mono',monospace; font-size:9.5px; color:var(--steel-400); text-transform:uppercase; letter-spacing:.05em; }
+  .gsearch-empty{ padding:14px; font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--concrete-300); }
+
+  /* ===== status banner (home) ===== */
+  .status-banner{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); margin-top:20px; }
+  .sb-item{ background:var(--ink-800); padding:16px 18px; display:flex; align-items:center; gap:12px; }
+  .sb-icon{ width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .sb-icon svg{ width:17px; height:17px; }
+  .sb-text b{ display:block; font-family:'Space Grotesk',sans-serif; font-size:14px; color:var(--paper-050); }
+  .sb-text span{ font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--concrete-300); text-transform:uppercase; letter-spacing:.05em; }
+
+  /* ===== priority / reason ===== */
+  .priority-banner{ margin-top:10px; padding:9px 12px; border-radius:3px; background:rgba(194,84,63,0.14); border:1px solid rgba(194,84,63,0.4); color:var(--red-500); font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; }
+  .reason-input{ width:150px; padding:5px 7px; background:rgba(241,237,228,0.06); border:1px solid var(--line); border-radius:2px; color:var(--paper-050); font-family:'Inter',sans-serif; font-size:11px; }
+
+  /* ===== activity log ===== */
+  .log-list{ display:flex; flex-direction:column; }
+  .log-row{ display:flex; gap:14px; padding:12px 18px; border-bottom:1px solid var(--line); font-size:12.5px; align-items:flex-start; }
+  .log-row:last-child{ border-bottom:none; }
+  .log-time{ font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--concrete-300); min-width:135px; flex-shrink:0; }
+  .log-badge{ font-family:'JetBrains Mono',monospace; font-size:9.5px; text-transform:uppercase; letter-spacing:.05em; padding:2px 8px; border-radius:20px; border:1px solid currentColor; flex-shrink:0; }
+  .log-text{ color:var(--paper-050); font-family:'Inter',sans-serif; }
+
+  /* ===== toolbar buttons ===== */
+  .toolbar-right{ display:flex; gap:8px; align-items:center; margin-left:auto; flex-wrap:wrap; }
+
+  @media print{
+    .statusbar, #modalBackdrop, .btn, .doc-open, .reg-toolbar, .gsearch, footer .btn, input, select, .toast{ display:none !important; }
+    body{ background:#fff !important; color:#000 !important; }
+    .kpi-card, .roster-card, .stat-cell, .loc-card{ break-inside:avoid; }
+  }
+
+  /* ===== global top nav ===== */
+  .topnav{ display:flex; gap:2px; padding:0 24px; border-bottom:1px solid var(--line); overflow-x:auto; background:rgba(11,34,38,0.7); }
+  .topnav a{ font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--concrete-300); padding:11px 16px; text-decoration:none; white-space:nowrap; border-bottom:2px solid transparent; }
+  .topnav a:hover{ color:var(--paper-050); }
+  .topnav a.active{ color:var(--steel-400); border-bottom-color:var(--steel-400); }
+
+  /* ===== homepage search ===== */
+  .site-search{ display:flex; gap:10px; margin-top:26px; max-width:520px; }
+  .site-search input{ flex:1; padding:12px 14px; background:rgba(241,237,228,0.06); border:1px solid var(--line); border-radius:2px; color:var(--paper-050); font-family:'JetBrains Mono',monospace; font-size:13px; outline:none; }
+  .site-search input:focus{ border-color:var(--steel-400); }
+  .search-results{ margin-top:10px; max-width:520px; }
+  .search-results a{ display:flex; justify-content:space-between; gap:10px; padding:9px 12px; border:1px solid var(--line); border-top:none; text-decoration:none; color:var(--paper-050); font-family:'JetBrains Mono',monospace; font-size:12px; background:var(--ink-800); }
+  .search-results a:first-child{ border-top:1px solid var(--line); }
+  .search-results a:hover{ background:var(--ink-700); }
+  .search-results span.tag{ color:var(--steel-400); font-size:10px; text-transform:uppercase; }
+
+  /* ===== csv export button ===== */
+  .btn.csv{ background:transparent; border:1px solid var(--green-500); color:var(--green-500); }
+  .btn.csv:hover{ background:rgba(79,164,112,0.12); }
+
+  /* ===== qaqc pass/fail ===== */
+  .qaqc-cell-ok{ color:var(--green-500); }
+  .qaqc-cell-bad{ color:var(--red-500); font-weight:700; }
+  .qaqc-cell-na{ color:var(--concrete-300); }
+
+  /* ===== complaint stat + pumping selector ===== */
+  .day-select{ padding:9px 10px; background:rgba(241,237,228,0.05); border:1px solid var(--line); border-radius:2px; color:var(--paper-050); font-family:'JetBrains Mono',monospace; font-size:12px; }
+
+  /* ===== print ===== */
+  @media print{
+    .statusbar, .topnav, #modalBackdrop, .toast, .btn, .reg-toolbar, footer a, .site-search{ display:none !important; }
+    body{ background:#fff !important; color:#000 !important; }
+    .ink-800, .roster-card, .kpi-card, .stat-cell{ background:#fff !important; border-color:#999 !important; }
+    * { color:#000 !important; }
+    a{ text-decoration:none; }
+  }
+
+  /* ===== persistent sub-nav ===== */
+  .subnav{ display:flex; gap:2px; overflow-x:auto; border-bottom:1px solid var(--line); background:rgba(11,34,38,0.7); }
+  .subnav a{ flex-shrink:0; padding:11px 16px; font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--concrete-300); text-decoration:none; border-bottom:2px solid transparent; white-space:nowrap; }
+  .subnav a:hover{ color:var(--paper-050); }
+  .subnav a.active{ color:var(--paper-050); border-bottom-color:var(--amber-500); }
+
+  /* ===== csv export button ===== */
+  .btn-csv{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; padding:8px 13px; border-radius:2px; cursor:pointer; border:1px solid var(--line); background:transparent; color:var(--concrete-300); display:inline-flex; align-items:center; gap:6px; }
+  .btn-csv:hover{ border-color:var(--green-500); color:var(--green-500); }
+  .btn-csv svg{ width:13px; height:13px; }
+
+</style>
+</head>
+<body>
+
+  <div id="modalBackdrop">
+    <div class="modal-card">
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+      <p class="modal-eyebrow">JJM · Restricted Access</p>
+      <h2 class="modal-title">Sign In</h2>
+      <div class="field"><label for="uid">Username</label><input id="uid" type="text" autocomplete="username" placeholder="e.g. khadiya-operator"></div>
+      <div class="field"><label for="pwd">Password</label><input id="pwd" type="password" autocomplete="current-password" placeholder="Enter password"></div>
+      <button class="btn primary" style="width:100%; padding:12px;" onclick="tryLogin()">Sign in</button>
+      <p class="modal-error" id="modalError"></p>
+      <p class="locked-note">Operator, Supervisor, EHS and Site Engineer logins. Operators can only update breakdown status for their own site. A PPE compliance check is required at every sign-in.</p>
+    </div>
+  </div>
+
+  <div id="ppeModalBackdrop">
+    <div class="modal-card" style="max-width:420px;">
+      <p class="modal-eyebrow">JJM · Site Safety</p>
+      <h2 class="modal-title">PPE Compliance Check</h2>
+      <p class="locked-note" style="margin:-12px 0 16px;">Confirm PPE status before proceeding. Any "No" is logged as a requirement for EHS and the Site Engineer to follow up.</p>
+      <div id="ppeFields"></div>
+      <button class="btn amber" style="width:100%; padding:12px; margin-top:6px;" onclick="submitPpe()">Submit &amp; Continue</button>
+      <p class="modal-error" id="ppeError"></p>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <a href="index.html" class="brand"><span class="dot"></span> JJM · L&amp;T PARASI-BELAWADH WSS</a>
+    <div class="right">
+      <span class="hide-m" id="syncedNote"></span>
+      <span id="authArea"></span>
+    </div>
+  </div>
+
+  <div class="subnav">
+    <a href="index.html">Dashboard</a>
+    <a href="availability.html" class="active">Availability</a>
+    <a href="instruments.html">Instruments</a>
+    <a href="equipment.html">Equipment</a>
+    <a href="complaints.html">Complaints</a>
+    <a href="activity.html">Activity</a>
+  </div>
+
+  <div id="dash">
+    <section class="hero" style="border-bottom:none; padding-bottom:0;">
+      <div class="blueprint"></div>
+      <div style="position:relative; z-index:1;">
+        <p class="hero-eyebrow">Parasi &amp; Belawadh WSS &nbsp;/&nbsp; Scheme LE200543</p>
+        <div class="h2-row" style="margin-bottom:10px;">
+          <span class="icon-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+          </span>
+          <h1 style="font-size:clamp(24px,4vw,34px); margin:0;">Pump House Availability <span>&amp; Reliability</span></h1>
+        </div>
+        <p>Operator-reported equipment breakdown status across Intake, WTP, all 8 pump houses, and the distribution network's 15 ESRs (managed by Valve Operators). Availability is calculated as working equipment divided by total equipment at each site, tracked monthly.</p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:28px;">
+      <div class="stat-grid" id="projectStats"></div>
+    </section>
+
+    <section class="section" style="padding-top:8px;">
+      <div class="section-head">
+        <h2>Monthly Availability Trend — Project-wide</h2>
+        <span class="note" id="trendNote"></span>
+      </div>
+      <div class="trend-wrap">
+        <svg id="trendChart" width="100%" height="180" viewBox="0 0 1000 180" preserveAspectRatio="none"></svg>
+        <p class="trend-note">Recorded automatically once per month when the dashboard is opened. Builds up over time as more months pass.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Site-wise Availability</h2>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span class="note">Tap a site to view its equipment &amp; manage breakdowns</span>
+          <button class="btn" onclick="refreshData()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v6h-6"/></svg>
+            Refresh
+          </button>
+        </div>
+      </div>
+      <div class="loc-grid" id="locGrid"></div>
+    </section>
+
+    <section class="section" id="ppeSection" style="display:none;">
+      <div class="section-head">
+        <h2>PPE Compliance Log</h2>
+        <span class="note">Helmet · Reflective Jacket · Safety Shoes — every sign-in, with timestamp</span>
+      </div>
+      <div class="roster-card">
+        <div class="table-wrap scroll">
+          <table class="rtable big">
+            <thead>
+              <tr><th>Timestamp</th><th>User</th><th>Role</th><th>Location</th><th>Helmet</th><th>Jacket</th><th>Shoes</th><th>Status</th></tr>
+            </thead>
+            <tbody id="ppeTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>© 2026 L&amp;T — Parasi &amp; Belawadh WSS · Jal Jeevan Mission</span>
+      <a href="index.html" style="color:var(--concrete-300);">← Back to Dashboard</a>
+    </footer>
+  </div>
+  <div class="toast" id="toast"></div>
+
+<script>
+  const BY_LOC = {"wtp": {"label": "WTP", "items": [{"sr": "43", "id": "WTP-WTP-CLF-01", "desc": "Clariflocculator-1", "cat": "B"}, {"sr": "44", "id": "WTP-WTP-CLF-02", "desc": "Clariflocculator-2", "cat": "B"}, {"sr": "45", "id": "WTP-VAL-MBV-01", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "46", "id": "WTP-VAL-MBV-02", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "47", "id": "WTP-VAL-MBV-03", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "48", "id": "WTP-VAL-MBV-04", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "49", "id": "WTP-VAL-MBV-05", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "50", "id": "WTP-VAL-MBV-06", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "51", "id": "WTP-VAL-MBV-07", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "52", "id": "WTP-VAL-MBV-08", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "53", "id": "WTP-VAL-MBV-09", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "54", "id": "WTP-VAL-MBV-10", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "55", "id": "WTP-VAL-MBV-11", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "56", "id": "WTP-VAL-MBV-12", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "57", "id": "WTP-VAL-MBV-13", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "58", "id": "WTP-VAL-MBV-14", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "59", "id": "WTP-VAL-MBV-15", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "60", "id": "WTP-VAL-MBV-16", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "61", "id": "WTP-VAL-MBV-17", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "62", "id": "WTP-VAL-MBV-18", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "63", "id": "WTP-VAL-MBV-19", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "64", "id": "WTP-VAL-MBV-20", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "65", "id": "WTP-VAL-MBV-21", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "66", "id": "WTP-VAL-MBV-22", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "67", "id": "WTP-VAL-MBV-23", "desc": "Butterfly Valves Motorized", "cat": "B"}, {"sr": "68", "id": "WTP-VAL-MNB-01", "desc": "Butterfly Valves Manual", "cat": "C"}, {"sr": "69", "id": "WTP-VAL-MNB-02", "desc": "Butterfly Valves Manual", "cat": "C"}, {"sr": "70", "id": "WTP-VAL-MGV-01", "desc": "Motorized  Gate Valve", "cat": "B"}, {"sr": "71", "id": "WTP-VAL-MGV-02", "desc": "Motorized  Gate Valve", "cat": "B"}, {"sr": "72", "id": "WTP-VAL-MGV-03", "desc": "Motorized  Gate Valve", "cat": "B"}, {"sr": "73", "id": "WTP-VAL-MGV-04", "desc": "Motorized  Gate Valve", "cat": "B"}, {"sr": "74", "id": "WTP-VAL-MGV-05", "desc": "Motorized  Gate Valve", "cat": "B"}, {"sr": "75", "id": "WTP-VAL-MGV-06", "desc": "Motorized  Gate Valve", "cat": "B"}, {"sr": "76", "id": "WTP-VAL-MNG-01", "desc": "Motorized Sluice Gate Valves", "cat": "C"}, {"sr": "77", "id": "WTP-VAL-MNG-02", "desc": "Motorized Sluice Gate Valves", "cat": "C"}, {"sr": "78", "id": "WTP-VAL-MNG-03", "desc": "Motorized Sluice Gate Valves", "cat": "C"}, {"sr": "79", "id": "WTP-VAL-MNG-04", "desc": "Motorized Sluice Gate Valves", "cat": "C"}, {"sr": "80", "id": "WTP-VAL-MNG-05", "desc": "Motorized Sluice Gate Valves", "cat": "C"}, {"sr": "81", "id": "WTP-VAL-MNG-06", "desc": "Motorized Sluice Gate Valves", "cat": "C"}, {"sr": "82", "id": "WTP-VAL-MNG-07", "desc": "Motorized Sluice Gate Valves", "cat": "C"}, {"sr": "83", "id": "WTP-VAL-MNG-08", "desc": "Motorized Sluice Gate Valves", "cat": "C"}, {"sr": "84", "id": "WTP-VAL-MNG-09", "desc": "Motorized Sluice Gate Valves", "cat": "C"}, {"sr": "85", "id": "WTP-VAL-MNG-10", "desc": "Motorized Sluice Gate Valves", "cat": "C"}, {"sr": "86", "id": "WTP-VAL-MNG-11", "desc": "Motorized Sluice Gate Valves", "cat": "C"}, {"sr": "87", "id": "WTP-PMP-SUBP-01", "desc": "Submersible Pump", "cat": "B"}, {"sr": "88", "id": "WTP-PMP-SUBP-02", "desc": "Submersible Pump", "cat": "B"}, {"sr": "89", "id": "WTP-PMP-SUBP-03", "desc": "Submersible Pump", "cat": "B"}, {"sr": "90", "id": "WTP-PMP-SUBP-04", "desc": "Submersible Pump", "cat": "B"}, {"sr": "91", "id": "WTP-WTP-SMIX-01", "desc": "Submersible Mixture", "cat": "B"}, {"sr": "92", "id": "WTP-WTP-SMIX-02", "desc": "Submersible Mixture", "cat": "B"}, {"sr": "93", "id": "WTP-WTP-SMIX-03", "desc": "Submersible Mixture", "cat": "B"}, {"sr": "94", "id": "WTP-WTP-AGT-01", "desc": "Agitatotors", "cat": "B"}, {"sr": "95", "id": "WTP-WTP-AGT-02", "desc": "Agitatotors", "cat": "B"}, {"sr": "96", "id": "WTP-WTP-AGT-03", "desc": "Agitatotors", "cat": "B"}, {"sr": "97", "id": "WTP-WTP-AGT-04", "desc": "Agitatotors", "cat": "B"}, {"sr": "98", "id": "WTP-WTP-AGT-05", "desc": "Agitatotors", "cat": "B"}, {"sr": "99", "id": "WTP-DOS-ADP-01", "desc": "Alum Dosing pump", "cat": "B"}, {"sr": "100", "id": "WTP-DOS-ADP-02", "desc": "Alum Dosing pump", "cat": "B"}, {"sr": "101", "id": "WTP-DOS-LDP-01", "desc": "Lime Dosing Pump", "cat": "B"}, {"sr": "102", "id": "WTP-DOS-LDP-02", "desc": "Lime Dosing Pump", "cat": "B"}, {"sr": "103", "id": "WTP-PMP-BWP-01", "desc": "Back Wash Pump", "cat": "B"}, {"sr": "104", "id": "WTP-PMP-BWP-02", "desc": "Back Wash Pump", "cat": "B"}, {"sr": "105", "id": "WTP-INS-EFM-01", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "106", "id": "WTP-INS-EFM-02", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "107", "id": "WTP-INS-EFM-03", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "108", "id": "WTP-INS-EFM-04", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "109", "id": "WTP-INS-EFM-05", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "110", "id": "WTP-INS-EFM-06", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "111", "id": "WTP-INS-EFM-07", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "112", "id": "WTP-MEC-CPB-01", "desc": "CPB", "cat": "B"}, {"sr": "113", "id": "WTP-MEC-CPB-02", "desc": "CPB", "cat": "B"}, {"sr": "114", "id": "WTP-MEC-CPB-03", "desc": "CPB", "cat": "B"}, {"sr": "115", "id": "WTP-MEC-HST-01", "desc": "HOIST", "cat": "B"}, {"sr": "116", "id": "WTP-MEC-HST-02", "desc": "HOIST", "cat": "B"}, {"sr": "117", "id": "WTP-MEC-HST-03", "desc": "HOIST", "cat": "B"}, {"sr": "118", "id": "WTP-DOS-CHLS-01", "desc": "Chlorination set", "cat": "B"}, {"sr": "119", "id": "WTP-WTP-ABL-01", "desc": "Air Blowers", "cat": "B"}, {"sr": "120", "id": "WTP-WTP-ABL-02", "desc": "Air Blowers", "cat": "B"}, {"sr": "121", "id": "WTP-PMP-HSCP-01", "desc": "HSC Pump - 01", "cat": "B"}, {"sr": "122", "id": "WTP-PMP-HSCP-02", "desc": "HSC Pump - 02", "cat": "B"}, {"sr": "123", "id": "WTP-PMP-MOT-01", "desc": "Motor - 01", "cat": "B"}, {"sr": "124", "id": "WTP-PMP-MOT-02", "desc": "Motor - 02", "cat": "B"}, {"sr": "125", "id": "WTP-MEC-EOT-01", "desc": "EOT", "cat": "B"}, {"sr": "126", "id": "WTP-VAL-MSV-01", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "127", "id": "WTP-VAL-MSV-02", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "128", "id": "WTP-VAL-SLUV-01", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "129", "id": "WTP-VAL-SLUV-02", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "130", "id": "WTP-TRF-TRNF-01", "desc": "Transformer", "cat": "A"}, {"sr": "131", "id": "WTP-TRF-STB-01", "desc": "Stabilizer", "cat": "A"}, {"sr": "132", "id": "WTP-TRF-STB-02", "desc": "Stabilizer", "cat": "A"}, {"sr": "133", "id": "WTP-PWR-DG-01", "desc": "DG", "cat": "A"}, {"sr": "134", "id": "WTP-PNL-AMF-01", "desc": "AMF Panel", "cat": "A"}, {"sr": "135", "id": "WTP-PNL-HTP-01", "desc": "HT Panel", "cat": "A"}, {"sr": "136", "id": "WTP-PNL-LTP-01", "desc": "LT Panel", "cat": "A"}, {"sr": "137", "id": "WTP-PNL-LTP-02", "desc": "LT Panel", "cat": "A"}, {"sr": "138", "id": "WTP-PNL-LTP-03", "desc": "LT Panel", "cat": "A"}, {"sr": "139", "id": "WTP-PNL-LTP-04", "desc": "LT Panel", "cat": "A"}, {"sr": "140", "id": "WTP-PNL-LTP-05", "desc": "UPS", "cat": "A"}, {"sr": "141", "id": "WTP-PNL-APFC-01", "desc": "APFC Panel", "cat": "A"}, {"sr": "142", "id": "WTP-PNL-VDB-01", "desc": "Valve DB", "cat": "C"}, {"sr": "143", "id": "WTP-PNL-VDB-02", "desc": "Valve DB", "cat": "C"}, {"sr": "144", "id": "WTP-PNL-VDB-03", "desc": "Valve DB", "cat": "C"}, {"sr": "145", "id": "WTP-PNL-VDB-04", "desc": "Valve DB", "cat": "C"}, {"sr": "146", "id": "WTP-PNL-VDB-05", "desc": "Valve DB", "cat": "C"}, {"sr": "147", "id": "WTP-PNL-VDB-06", "desc": "Valve DB", "cat": "C"}, {"sr": "148", "id": "WTP-PNL-VDB-07", "desc": "Valve DB", "cat": "C"}, {"sr": "149", "id": "WTP-PNL-VDB-08", "desc": "Valve DB", "cat": "C"}, {"sr": "150", "id": "WTP-PNL-VDB-09", "desc": "Valve DB", "cat": "C"}, {"sr": "151", "id": "WTP-PNL-LDB-01", "desc": "Lighting DB", "cat": "C"}, {"sr": "152", "id": "WTP-PNL-LDB-02", "desc": "Lighting DB", "cat": "C"}, {"sr": "153", "id": "WTP-PNL-LDB-03", "desc": "Lighting DB", "cat": "C"}, {"sr": "154", "id": "WTP-PNL-LDB-04", "desc": "Lighting DB", "cat": "C"}, {"sr": "155", "id": "WTP-PNL-LDB-05", "desc": "Lighting DB", "cat": "C"}, {"sr": "156", "id": "WTP-PNL-LDB-06", "desc": "Lighting DB", "cat": "C"}, {"sr": "157", "id": "WTP-PNL-LDB-07", "desc": "Lighting DB", "cat": "C"}, {"sr": "158", "id": "WTP-PNL-ADB-01", "desc": "Auxiliary DB", "cat": "C"}, {"sr": "159", "id": "WTP-PNL-EFD-01", "desc": "Exhaust Fan DB", "cat": "C"}, {"sr": "160", "id": "WTP-PNL-EFD-02", "desc": "Exhaust Fan DB", "cat": "C"}, {"sr": "161", "id": "WTP-PNL-EFD-03", "desc": "Exhaust Fan DB", "cat": "C"}, {"sr": "162", "id": "WTP-PNL-EFD-04", "desc": "Exhaust Fan DB", "cat": "C"}, {"sr": "163", "id": "WTP-PNL-LPBS-01", "desc": "LPBS", "cat": "C"}, {"sr": "164", "id": "WTP-PNL-LPBS-02", "desc": "LPBS", "cat": "C"}, {"sr": "165", "id": "WTP-PNL-LPBS-03", "desc": "LPBS", "cat": "C"}, {"sr": "166", "id": "WTP-PNL-LPBS-04", "desc": "LPBS", "cat": "C"}, {"sr": "167", "id": "WTP-PNL-LPBS-05", "desc": "LPBS", "cat": "C"}, {"sr": "168", "id": "WTP-PNL-LPBS-06", "desc": "LPBS", "cat": "C"}, {"sr": "169", "id": "WTP-PNL-LPBS-07", "desc": "LPBS", "cat": "C"}, {"sr": "170", "id": "WTP-PNL-LPBS-08", "desc": "LPBS", "cat": "C"}, {"sr": "171", "id": "WTP-PNL-LPBS-09", "desc": "LPBS", "cat": "C"}, {"sr": "172", "id": "WTP-PNL-LPBS-10", "desc": "LPBS", "cat": "C"}, {"sr": "173", "id": "WTP-PNL-LPBS-11", "desc": "LPBS", "cat": "C"}, {"sr": "174", "id": "WTP-PNL-LPBS-12", "desc": "LPBS", "cat": "C"}, {"sr": "175", "id": "WTP-PNL-LPBS-13", "desc": "LPBS", "cat": "C"}, {"sr": "176", "id": "WTP-PNL-LPBS-14", "desc": "LPBS", "cat": "C"}, {"sr": "177", "id": "WTP-PNL-LCP-01", "desc": "LCP", "cat": "C"}, {"sr": "178", "id": "WTP-PNL-LCP-02", "desc": "LCP", "cat": "C"}, {"sr": "179", "id": "WTP-PNL-LCP-03", "desc": "LCP", "cat": "C"}, {"sr": "180", "id": "WTP-PNL-LCP-04", "desc": "LCP", "cat": "C"}, {"sr": "181", "id": "WTP-PNL-LCP-05", "desc": "LCP", "cat": "C"}, {"sr": "182", "id": "WTP-PNL-LCP-06", "desc": "LCP", "cat": "C"}, {"sr": "183", "id": "WTP-PNL-LCP-07", "desc": "LCP", "cat": "C"}, {"sr": "184", "id": "WTP-PNL-LCP-08", "desc": "LCP", "cat": "C"}, {"sr": "185", "id": "WTP-PNL-LCP-09", "desc": "LCP", "cat": "C"}, {"sr": "186", "id": "WTP-PNL-PLC-01", "desc": "PLC Panel", "cat": "B"}, {"sr": "187", "id": "WTP-PNL-PLC-02", "desc": "PLC Panel", "cat": "B"}, {"sr": "188", "id": "WTP-INS-PHA-01", "desc": "pH Analyser", "cat": "B"}, {"sr": "189", "id": "WTP-INS-PHA-02", "desc": "pH Analyser", "cat": "B"}, {"sr": "190", "id": "WTP-INS-CLA-01", "desc": "Chlorine Analyser", "cat": "B"}, {"sr": "191", "id": "WTP-INS-CLA-02", "desc": "Chlorine Analyser", "cat": "B"}, {"sr": "192", "id": "WTP-INS-TBA-01", "desc": "Turbidity Analyser", "cat": "B"}, {"sr": "193", "id": "WTP-INS-TBA-02", "desc": "Turbidity Analyser", "cat": "B"}, {"sr": "194", "id": "WTP-INS-LVT-01", "desc": "Level Transmitter", "cat": "B"}, {"sr": "195", "id": "WTP-INS-LVT-02", "desc": "Level Transmitter", "cat": "B"}, {"sr": "196", "id": "WTP-INS-LVT-03", "desc": "Level Transmitter", "cat": "B"}, {"sr": "197", "id": "WTP-INS-LVT-04", "desc": "Level Transmitter", "cat": "B"}, {"sr": "198", "id": "WTP-INS-LVT-05", "desc": "Level Transmitter", "cat": "B"}, {"sr": "199", "id": "WTP-INS-PRT-01", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "200", "id": "WTP-INS-PRT-02", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "201", "id": "WTP-INS-PRT-03", "desc": "Differential Pressure Transmitter", "cat": "B"}, {"sr": "202", "id": "WTP-INS-PRT-04", "desc": "Differential Pressure Transmitter", "cat": "B"}, {"sr": "203", "id": "WTP-INS-PRT-05", "desc": "Differential Pressure Transmitter", "cat": "B"}, {"sr": "204", "id": "WTP-INS-PRT-06", "desc": "Differential Pressure Transmitter", "cat": "B"}, {"sr": "205", "id": "WTP-INS-PGE-01", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "206", "id": "WTP-INS-PGE-02", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "207", "id": "WTP-INS-PGE-03", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "208", "id": "WTP-INS-PGE-04", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "209", "id": "WTP-INS-PGE-05", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "210", "id": "WTP-INS-PGE-06", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "211", "id": "WTP-INS-PGE-07", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "212", "id": "WTP-INS-PGE-08", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "213", "id": "WTP-INS-PGE-09", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "214", "id": "WTP-INS-PGE-10", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "215", "id": "WTP-INS-PGE-11", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "216", "id": "WTP-INS-PGE-12", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "217", "id": "WTP-INS-PGE-13", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "218", "id": "WTP-INS-PSW-01", "desc": "Pressure Switch", "cat": "B"}, {"sr": "219", "id": "WTP-INS-PSW-02", "desc": "Pressure Switch", "cat": "B"}, {"sr": "220", "id": "WTP-INS-PSW-03", "desc": "Pressure Switch", "cat": "B"}, {"sr": "221", "id": "WTP-INS-PSW-04", "desc": "Pressure Switch", "cat": "B"}, {"sr": "222", "id": "WTP-INS-RFT-01", "desc": "Rate of Flow Transmitter", "cat": "B"}, {"sr": "223", "id": "WTP-INS-RFT-02", "desc": "Rate of Flow Transmitter", "cat": "B"}, {"sr": "224", "id": "WTP-INS-RFT-03", "desc": "Rate of Flow Transmitter", "cat": "B"}, {"sr": "225", "id": "WTP-INS-RFT-04", "desc": "Rate of Flow Transmitter", "cat": "B"}]}, "intake": {"label": "Intake Pump House", "items": [{"sr": "1", "id": "INT-PMP-VTP-01", "desc": "VT Pump - 01", "cat": "B"}, {"sr": "2", "id": "INT-PMP-VTP-02", "desc": "VT Pump - 02", "cat": "B"}, {"sr": "3", "id": "INT-PMP-VTP-03", "desc": "VT Pump - 03", "cat": "B"}, {"sr": "4", "id": "INT-PMP-VTP-04", "desc": "VT Pump - 04", "cat": "B"}, {"sr": "5", "id": "INT-PMP-MOT-01", "desc": "Motor - 01", "cat": "B"}, {"sr": "6", "id": "INT-PMP-MOT-02", "desc": "Motor - 02", "cat": "B"}, {"sr": "7", "id": "INT-PMP-MOT-03", "desc": "Motor - 03", "cat": "B"}, {"sr": "8", "id": "INT-PMP-MOT-04", "desc": "Motor - 04", "cat": "B"}, {"sr": "9", "id": "INT-MEC-EOT-01", "desc": "EOT", "cat": "B"}, {"sr": "10", "id": "INT-VAL-MSGV-01", "desc": "Motorized Sluice Gate Valves", "cat": "B"}, {"sr": "11", "id": "INT-VAL-MSGV-02", "desc": "Motorized Sluice Gate Valves", "cat": "B"}, {"sr": "12", "id": "INT-VAL-MSGV-03", "desc": "Motorized Sluice Gate Valves", "cat": "B"}, {"sr": "13", "id": "INT-VAL-MBV-01", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "14", "id": "INT-VAL-MBV-02", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "15", "id": "INT-VAL-MBV-03", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "16", "id": "INT-VAL-MBV-04", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "17", "id": "INT-VAL-MBV-05", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "18", "id": "INT-INS-EFM-01", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "19", "id": "INT-PNL-VFD-01", "desc": "Variable Frequency Drive", "cat": "B"}, {"sr": "20", "id": "INT-PNL-VFD-02", "desc": "Variable Frequency Drive", "cat": "B"}, {"sr": "21", "id": "INT-PNL-VFD-03", "desc": "Variable Frequency Drive", "cat": "B"}, {"sr": "22", "id": "INT-PNL-VFD-04", "desc": "Variable Frequency Drive", "cat": "B"}, {"sr": "23", "id": "INT-PNL-VDB-01", "desc": "Valve DB", "cat": "B"}, {"sr": "24", "id": "INT-PNL-LDB-01", "desc": "Lighting DB", "cat": "B"}, {"sr": "25", "id": "INT-PNL-EFD-01", "desc": "Exhaust Fan DB", "cat": "B"}, {"sr": "26", "id": "INT-PNL-LPBS-01", "desc": "LPBS", "cat": "B"}, {"sr": "27", "id": "INT-PNL-LPBS-02", "desc": "LPBS", "cat": "B"}, {"sr": "28", "id": "INT-PNL-LPBS-03", "desc": "LPBS", "cat": "B"}, {"sr": "29", "id": "INT-PNL-LPBS-04", "desc": "LPBS", "cat": "B"}, {"sr": "30", "id": "INT-PNL-LCP-01", "desc": "LCP", "cat": "B"}, {"sr": "31", "id": "INT-PNL-PLC-01", "desc": "PLC Panel", "cat": "B"}, {"sr": "32", "id": "INT-INS-LVT-01", "desc": "Level Transmitter", "cat": "B"}, {"sr": "33", "id": "INT-INS-PRT-01", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "34", "id": "INT-INS-PRT-02", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "35", "id": "INT-INS-PRT-03", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "36", "id": "INT-INS-PRT-04", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "37", "id": "INT-INS-PRT-05", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "38", "id": "INT-INS-PGE-01", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "39", "id": "INT-INS-PGE-02", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "40", "id": "INT-INS-PGE-03", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "41", "id": "INT-INS-PGE-04", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "42", "id": "INT-INS-FLM-01", "desc": "Flow Meter", "cat": "B"}]}, "khadiya": {"label": "Khadiya Pump House", "items": [{"sr": "226", "id": "C02-PMP-HSCP-01", "desc": "HSC Pump - 01", "cat": "B"}, {"sr": "227", "id": "C02-PMP-HSCP-02", "desc": "HSC Pump - 02", "cat": "B"}, {"sr": "228", "id": "C02-PMP-HSCP-03", "desc": "HSC Pump - 03", "cat": "B"}, {"sr": "229", "id": "C02-PMP-HSCP-04", "desc": "HSC Pump - 04", "cat": "B"}, {"sr": "230", "id": "C02-PMP-HSCP-05", "desc": "HSC Pump - 05", "cat": "B"}, {"sr": "231", "id": "C02-PMP-HSCP-06", "desc": "HSC Pump - 06", "cat": "B"}, {"sr": "232", "id": "C02-PMP-HSCP-07", "desc": "HSC Pump - 07", "cat": "B"}, {"sr": "233", "id": "C02-PMP-HSCP-08", "desc": "HSC Pump - 08", "cat": "B"}, {"sr": "234", "id": "C02-PMP-HSCP-06", "desc": "HSC Pump - 09", "cat": "B"}, {"sr": "235", "id": "C02-PMP-MOT-01", "desc": "Motor - 01", "cat": "B"}, {"sr": "236", "id": "C02-PMP-MOT-02", "desc": "Motor - 02", "cat": "B"}, {"sr": "237", "id": "C02-PMP-MOT-03", "desc": "Motor - 03", "cat": "B"}, {"sr": "238", "id": "C02-PMP-MOT-04", "desc": "Motor - 04", "cat": "B"}, {"sr": "239", "id": "C02-PMP-MOT-05", "desc": "Motor - 05", "cat": "B"}, {"sr": "240", "id": "C02-PMP-MOT-06", "desc": "Motor - 06", "cat": "B"}, {"sr": "241", "id": "C02-PMP-MOT-07", "desc": "Motor - 07", "cat": "B"}, {"sr": "242", "id": "C02-PMP-MOT-08", "desc": "Motor - 08", "cat": "B"}, {"sr": "243", "id": "C02-PMP-MOT-09", "desc": "Motor - 09", "cat": "B"}, {"sr": "244", "id": "C02-MEC-EOT-01", "desc": "EOT", "cat": "B"}, {"sr": "245", "id": "C02-VAL-MSV-01", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "246", "id": "C02-VAL-MSV-02", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "247", "id": "C02-VAL-MSV-03", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "248", "id": "C02-VAL-MSV-04", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "249", "id": "C02-VAL-MSV-05", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "250", "id": "C02-VAL-MSV-06", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "251", "id": "C02-VAL-MSV-07", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "252", "id": "C02-VAL-MSV-08", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "253", "id": "C02-VAL-MSV-09", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "254", "id": "C02-VAL-MSV-10", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "255", "id": "C02-VAL-SLV-01", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "256", "id": "C02-VAL-SLV-02", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "257", "id": "C02-VAL-SLV-03", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "258", "id": "C02-VAL-SLV-04", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "259", "id": "C02-VAL-SLV-05", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "260", "id": "C02-VAL-SLV-06", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "261", "id": "C02-VAL-SLV-07", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "262", "id": "C02-VAL-SLV-08", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "263", "id": "C02-VAL-SLV-09", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "264", "id": "C02-VAL-MBV-01", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "265", "id": "C02-VAL-MBV-02", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "266", "id": "C02-VAL-MBV-03", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "267", "id": "C02-VAL-MBV-04", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "268", "id": "C02-VAL-MBV-05", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "269", "id": "C02-VAL-MNB-01", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "270", "id": "C02-VAL-MNB-02", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "271", "id": "C02-VAL-MNB-03", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "272", "id": "C02-VAL-MNB-04", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "273", "id": "C02-VAL-MNB-05", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "274", "id": "C02-VAL-MNB-06", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "275", "id": "C02-VAL-MNB-07", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "276", "id": "C02-VAL-MNB-08", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "277", "id": "C02-VAL-MNB-09", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "278", "id": "C02-VAL-MNB-10", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "279", "id": "C02-INS-EFM-01", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "280", "id": "C02-INS-EFM-02", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "281", "id": "C02-INS-EFM-03", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "282", "id": "C02-INS-EFM-04", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "283", "id": "C02-INS-EFM-05", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "284", "id": "C02-TRF-TRNF-01", "desc": "Transformer", "cat": "A"}, {"sr": "285", "id": "C02-TRF-STB-01", "desc": "Stabilizer", "cat": "A"}, {"sr": "286", "id": "C02-PWR-DG-01", "desc": "DG", "cat": "A"}, {"sr": "287", "id": "C02-PNL-HTP-01", "desc": "HT Panel", "cat": "A"}, {"sr": "288", "id": "C02-PNL-LTP-01", "desc": "LT Panel", "cat": "A"}, {"sr": "289", "id": "C02-PNL-UPS-01", "desc": "UPS", "cat": "A"}, {"sr": "290", "id": "C02-PNL-VDB-01", "desc": "Valve DB", "cat": "C"}, {"sr": "291", "id": "C02-PNL-VDB-02", "desc": "Valve DB", "cat": "C"}, {"sr": "292", "id": "C02-PNL-LDB-01", "desc": "Lighting DB", "cat": "C"}, {"sr": "293", "id": "C02-PNL-LDB-02", "desc": "Lighting DB", "cat": "C"}, {"sr": "294", "id": "C02-PNL-EFD-01", "desc": "Exhaust Fan DB", "cat": "C"}, {"sr": "295", "id": "C02-PNL-EFD-02", "desc": "Exhaust Fan DB", "cat": "C"}, {"sr": "296", "id": "C02-PNL-LPBS-01", "desc": "LPBS", "cat": "C"}, {"sr": "297", "id": "C02-PNL-LPBS-02", "desc": "LPBS", "cat": "C"}, {"sr": "298", "id": "C02-PNL-LPBS-03", "desc": "LPBS", "cat": "C"}, {"sr": "299", "id": "C02-PNL-LPBS-04", "desc": "LPBS", "cat": "C"}, {"sr": "300", "id": "C02-PNL-LPBS-05", "desc": "LPBS", "cat": "C"}, {"sr": "301", "id": "C02-PNL-LPBS-06", "desc": "LPBS", "cat": "C"}, {"sr": "302", "id": "C02-PNL-LPBS-07", "desc": "LPBS", "cat": "C"}, {"sr": "303", "id": "C02-PNL-LPBS-08", "desc": "LPBS", "cat": "C"}, {"sr": "304", "id": "C02-PNL-LCP-01", "desc": "LCP", "cat": "C"}, {"sr": "305", "id": "C02-PNL-LCP-02", "desc": "LCP", "cat": "C"}, {"sr": "306", "id": "C02-PNL-APFC-01", "desc": "APFC Panel", "cat": "A"}, {"sr": "307", "id": "C02-PNL-PLC-01", "desc": "PLC Panel", "cat": "B"}, {"sr": "308", "id": "C02-INS-PHA-01", "desc": "pH Analyser", "cat": "B"}, {"sr": "309", "id": "C02-INS-CLA-01", "desc": "Chlorine Analyser", "cat": "B"}, {"sr": "310", "id": "C02-INS-TBA-01", "desc": "Turbidity Analyser", "cat": "B"}, {"sr": "311", "id": "C02-INS-LVT-01", "desc": "Level Transmitter", "cat": "B"}, {"sr": "312", "id": "C02-INS-PRT-01", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "313", "id": "C02-INS-PRT-02", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "314", "id": "C02-INS-PRT-03", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "315", "id": "C02-INS-PRT-04", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "316", "id": "C02-INS-PRT-05", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "317", "id": "C02-INS-PRT-06", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "318", "id": "C02-INS-PRT-07", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "319", "id": "C02-INS-PGE-01", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "320", "id": "C02-INS-PGE-02", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "321", "id": "C02-INS-PGE-03", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "322", "id": "C02-INS-PGE-04", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "323", "id": "C02-INS-PGE-05", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "324", "id": "C02-INS-PGE-06", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "325", "id": "C02-INS-PGE-07", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "326", "id": "C02-INS-PGE-08", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "327", "id": "C02-INS-PGE-09", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "328", "id": "C02-INS-CPG-01", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "329", "id": "C02-INS-CPG-02", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "330", "id": "C02-INS-CPG-03", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "331", "id": "C02-INS-CPG-04", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "332", "id": "C02-INS-CPG-05", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "333", "id": "C02-INS-CPG-06", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "334", "id": "C02-INS-CPG-07", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "335", "id": "C02-INS-CPG-08", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "336", "id": "C02-INS-CPG-09", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "337", "id": "C02-INS-PSW-01", "desc": "Pressure Switch", "cat": "B"}, {"sr": "338", "id": "C02-INS-PSW-02", "desc": "Pressure Switch", "cat": "B"}, {"sr": "339", "id": "C02-INS-PSW-03", "desc": "Pressure Switch", "cat": "B"}, {"sr": "340", "id": "C02-INS-PSW-04", "desc": "Pressure Switch", "cat": "B"}, {"sr": "341", "id": "C02-INS-PSW-05", "desc": "Pressure Switch", "cat": "B"}, {"sr": "342", "id": "C02-INS-PSW-06", "desc": "Pressure Switch", "cat": "B"}, {"sr": "343", "id": "C02-INS-FLM-01", "desc": "Flow Meter", "cat": "B"}, {"sr": "344", "id": "C02-INS-FLM-02", "desc": "Flow Meter", "cat": "B"}, {"sr": "345", "id": "C02-INS-FLM-03", "desc": "Flow Meter", "cat": "B"}, {"sr": "346", "id": "C02-INS-FLM-04", "desc": "Flow Meter", "cat": "B"}, {"sr": "347", "id": "C02-INS-FLM-05", "desc": "Flow Meter", "cat": "B"}]}, "jamsila": {"label": "Jamsila Pump House", "items": [{"sr": "348", "id": "C03-PMP-HSCP-01", "desc": "HSC Pump - 01", "cat": "B"}, {"sr": "349", "id": "C03-PMP-HSCP-02", "desc": "HSC Pump - 02", "cat": "B"}, {"sr": "350", "id": "C03-PMP-HSCP-03", "desc": "HSC Pump - 03", "cat": "B"}, {"sr": "351", "id": "C03-PMP-HSCP-04", "desc": "HSC Pump - 04", "cat": "B"}, {"sr": "352", "id": "C03-PMP-HSCP-05", "desc": "HSC Pump - 05", "cat": "B"}, {"sr": "353", "id": "C03-PMP-HSCP-06", "desc": "HSC Pump - 06", "cat": "B"}, {"sr": "354", "id": "C03-PMP-MOT-01", "desc": "Motor - 01", "cat": "B"}, {"sr": "355", "id": "C03-PMP-MOT-02", "desc": "Motor - 02", "cat": "B"}, {"sr": "356", "id": "C03-PMP-MOT-03", "desc": "Motor - 03", "cat": "B"}, {"sr": "357", "id": "C03-PMP-MOT-04", "desc": "Motor - 04", "cat": "B"}, {"sr": "358", "id": "C03-PMP-MOT-05", "desc": "Motor - 05", "cat": "B"}, {"sr": "359", "id": "C03-PMP-MOT-06", "desc": "Motor - 06", "cat": "B"}, {"sr": "360", "id": "C03-MEC-EOT-01", "desc": "EOT", "cat": "B"}, {"sr": "361", "id": "C03-VAL-MSV-01", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "362", "id": "C03-VAL-MSV-02", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "363", "id": "C03-VAL-MSV-03", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "364", "id": "C03-VAL-MSV-04", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "365", "id": "C03-VAL-MSV-05", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "366", "id": "C03-VAL-MSV-06", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "367", "id": "C03-VAL-MSV-07", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "368", "id": "C03-VAL-SLUV-01", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "369", "id": "C03-VAL-SLUV-02", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "370", "id": "C03-VAL-SLUV-03", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "371", "id": "C03-VAL-SLUV-04", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "372", "id": "C03-VAL-SLUV-05", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "373", "id": "C03-VAL-SLUV-06", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "374", "id": "C03-VAL-MBV-01", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "375", "id": "C03-VAL-MBV-02", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "376", "id": "C03-VAL-MBV-03", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "377", "id": "C03-VAL-MBV-04", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "378", "id": "C03-VAL-MNB-01", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "379", "id": "C03-VAL-MNB-02", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "380", "id": "C03-VAL-MNB-03", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "381", "id": "C03-VAL-MNB-04", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "382", "id": "C03-VAL-MNB-05", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "383", "id": "C03-VAL-MNB-06", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "384", "id": "C03-VAL-MNB-07", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "385", "id": "C03-VAL-MNB-08", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "386", "id": "C03-INS-EFM-01", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "387", "id": "C03-INS-EFM-02", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "388", "id": "C03-INS-EFM-03", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "389", "id": "C03-INS-EFM-04", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "390", "id": "C03-TRF-TRNF-01", "desc": "Transformer", "cat": "A"}, {"sr": "391", "id": "C03-TRF-STB-02", "desc": "Stabilizer", "cat": "A"}, {"sr": "392", "id": "C03-PWR-DG-01", "desc": "DG", "cat": "A"}, {"sr": "393", "id": "C03-PNL-HTP-01", "desc": "HT Panel", "cat": "A"}, {"sr": "394", "id": "C03-PNL-LTP-01", "desc": "LT Panel", "cat": "A"}, {"sr": "395", "id": "C03-PNL-UPS-01", "desc": "UPS", "cat": "A"}, {"sr": "396", "id": "C03-PNL-VDB-01", "desc": "Valve DB", "cat": "C"}, {"sr": "397", "id": "C03-PNL-VDB-02", "desc": "Valve DB", "cat": "C"}, {"sr": "398", "id": "C03-PNL-LDB-01", "desc": "Lighting DB", "cat": "C"}, {"sr": "399", "id": "C03-PNL-LDB-02", "desc": "Lighting DB", "cat": "C"}, {"sr": "400", "id": "C03-PNL-EFD-01", "desc": "Exhaust Fan DB", "cat": "C"}, {"sr": "401", "id": "C03-PNL-LPBS-01", "desc": "LPBS", "cat": "C"}, {"sr": "402", "id": "C03-PNL-LPBS-02", "desc": "LPBS", "cat": "C"}, {"sr": "403", "id": "C03-PNL-LPBS-03", "desc": "LPBS", "cat": "C"}, {"sr": "404", "id": "C03-PNL-LPBS-04", "desc": "LPBS", "cat": "C"}, {"sr": "405", "id": "C03-PNL-LPBS-05", "desc": "LPBS", "cat": "C"}, {"sr": "406", "id": "C03-PNL-LPBS-06", "desc": "LPBS", "cat": "C"}, {"sr": "407", "id": "C03-PNL-LCP-01", "desc": "LCP", "cat": "C"}, {"sr": "408", "id": "C03-PNL-LCP-01", "desc": "LCP", "cat": "C"}, {"sr": "409", "id": "C03-PNL-PLC-01", "desc": "PLC Panel", "cat": "B"}, {"sr": "410", "id": "C03-INS-PHA-01", "desc": "pH Analyser", "cat": "B"}, {"sr": "411", "id": "C03-INS-CLA-01", "desc": "Chlorine Analyser", "cat": "B"}, {"sr": "412", "id": "C03-INS-TBA-01", "desc": "Turbidity Analyser", "cat": "B"}, {"sr": "413", "id": "C03-INS-LVT-01", "desc": "Level Transmitter", "cat": "B"}, {"sr": "414", "id": "C03-INS-PRT-01", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "415", "id": "C03-INS-PRT-02", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "416", "id": "C03-INS-PRT-03", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "417", "id": "C03-INS-PGE-01", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "418", "id": "C03-INS-PGE-02", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "419", "id": "C03-INS-PGE-03", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "420", "id": "C03-INS-PGE-04", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "421", "id": "C03-INS-PGE-05", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "422", "id": "C03-INS-PGE-06", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "423", "id": "C03-INS-CPG-01", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "424", "id": "C03-INS-CPG-02", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "425", "id": "C03-INS-CPG-03", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "426", "id": "C03-INS-CPG-04", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "427", "id": "C03-INS-CPG-05", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "428", "id": "C03-INS-CPG-06", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "429", "id": "C03-INS-PSW-01", "desc": "Pressure Switch", "cat": "B"}, {"sr": "430", "id": "C03-INS-PSW-02", "desc": "Pressure Switch", "cat": "B"}, {"sr": "431", "id": "C03-INS-PSW-03", "desc": "Pressure Switch", "cat": "B"}, {"sr": "432", "id": "C03-INS-PSW-04", "desc": "Pressure Switch", "cat": "B"}, {"sr": "433", "id": "C03-INS-PSW-05", "desc": "Pressure Switch", "cat": "B"}, {"sr": "434", "id": "C03-INS-PSW-06", "desc": "Pressure Switch", "cat": "B"}, {"sr": "435", "id": "C03-INS-FLM-01", "desc": "Flow Meter", "cat": "B"}, {"sr": "436", "id": "C03-INS-FLM-02", "desc": "Flow Meter", "cat": "B"}, {"sr": "437", "id": "C03-INS-FLM-03", "desc": "Flow Meter", "cat": "B"}, {"sr": "438", "id": "C03-INS-FLM-04", "desc": "Flow Meter", "cat": "B"}]}, "parasi": {"label": "Parasi Pump House", "items": [{"sr": "439", "id": "C04-PMP-HSCP-01", "desc": "HSC Pump - 01", "cat": "B"}, {"sr": "440", "id": "C04-PMP-HSCP-02", "desc": "HSC Pump - 02", "cat": "B"}, {"sr": "441", "id": "C04-PMP-HSCP-03", "desc": "HSC Pump - 03", "cat": "B"}, {"sr": "442", "id": "C04-PMP-HSCP-04", "desc": "HSC Pump - 04", "cat": "B"}, {"sr": "443", "id": "C04-PMP-HSCP-05", "desc": "HSC Pump - 05", "cat": "B"}, {"sr": "444", "id": "C04-PMP-HSCP-06", "desc": "HSC Pump - 06", "cat": "B"}, {"sr": "445", "id": "C04-PMP-MOT-01", "desc": "Motor - 01", "cat": "B"}, {"sr": "446", "id": "C04-PMP-MOT-02", "desc": "Motor - 02", "cat": "B"}, {"sr": "447", "id": "C04-PMP-MOT-03", "desc": "Motor - 03", "cat": "B"}, {"sr": "448", "id": "C04-PMP-MOT-04", "desc": "Motor - 04", "cat": "B"}, {"sr": "449", "id": "C04-PMP-MOT-05", "desc": "Motor - 05", "cat": "B"}, {"sr": "450", "id": "C04-PMP-MOT-06", "desc": "Motor - 06", "cat": "B"}, {"sr": "451", "id": "C04-MEC-EOT-01", "desc": "EOT", "cat": "B"}, {"sr": "452", "id": "C04-VAL-MSV-01", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "453", "id": "C04-VAL-MSV-02", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "454", "id": "C04-VAL-MSV-03", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "455", "id": "C04-VAL-MSV-04", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "456", "id": "C04-VAL-MSV-05", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "457", "id": "C04-VAL-MSV-06", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "458", "id": "C04-VAL-MSV-07", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "459", "id": "C04-VAL-SLUV-01", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "460", "id": "C04-VAL-SLUV-02", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "461", "id": "C04-VAL-SLUV-03", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "462", "id": "C04-VAL-SLUV-04", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "463", "id": "C04-VAL-SLUV-05", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "464", "id": "C04-VAL-SLUV-06", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "465", "id": "C04-VAL-MBV-01", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "466", "id": "C04-VAL-MBV-02", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "467", "id": "C04-VAL-MBV-03", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "468", "id": "C04-VAL-MBV-04", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "469", "id": "C04-VAL-MNB-01", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "470", "id": "C04-VAL-MNB-02", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "471", "id": "C04-VAL-MNB-03", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "472", "id": "C04-VAL-MNB-04", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "473", "id": "C04-VAL-MNB-05", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "474", "id": "C04-VAL-MNB-06", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "475", "id": "C04-VAL-MNB-07", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "476", "id": "C04-VAL-MNB-08", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "477", "id": "C04-INS-EFM-01", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "478", "id": "C04-INS-EFM-02", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "479", "id": "C04-INS-EFM-03", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "480", "id": "C04-INS-EFM-04", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "481", "id": "C04-TRF-TRNF-01", "desc": "Transformer", "cat": "A"}, {"sr": "482", "id": "C04-TRF-STB-02", "desc": "Stabilizer", "cat": "A"}, {"sr": "483", "id": "C04-PWR-DG-01", "desc": "DG", "cat": "A"}, {"sr": "484", "id": "C04-PNL-HTP-01", "desc": "HT Panel", "cat": "A"}, {"sr": "485", "id": "C04-PNL-LTP-01", "desc": "LT Panel", "cat": "A"}, {"sr": "486", "id": "C04-PNL-UPS-01", "desc": "UPS", "cat": "A"}, {"sr": "487", "id": "C04-PNL-VDB-01", "desc": "Valve DB", "cat": "C"}, {"sr": "488", "id": "C04-PNL-VDB-02", "desc": "Valve DB", "cat": "C"}, {"sr": "489", "id": "C04-PNL-LDB-01", "desc": "Lighting DB", "cat": "C"}, {"sr": "490", "id": "C04-PNL-EFD-01", "desc": "Exhaust Fan DB", "cat": "C"}, {"sr": "491", "id": "C04-PNL-EFD-02", "desc": "Exhaust Fan DB", "cat": "C"}, {"sr": "492", "id": "C04-PNL-LPBS-01", "desc": "LPBS", "cat": "C"}, {"sr": "493", "id": "C04-PNL-LPBS-02", "desc": "LPBS", "cat": "C"}, {"sr": "494", "id": "C04-PNL-LPBS-03", "desc": "LPBS", "cat": "C"}, {"sr": "495", "id": "C04-PNL-LPBS-04", "desc": "LPBS", "cat": "C"}, {"sr": "496", "id": "C04-PNL-LPBS-05", "desc": "LPBS", "cat": "C"}, {"sr": "497", "id": "C04-PNL-LPBS-06", "desc": "LPBS", "cat": "C"}, {"sr": "498", "id": "C04-PNL-LCP-01", "desc": "LCP", "cat": "C"}, {"sr": "499", "id": "C04-PNL-LCP-02", "desc": "LCP", "cat": "C"}, {"sr": "500", "id": "C02-PNL-APFC-01", "desc": "APFC Panel", "cat": "A"}, {"sr": "501", "id": "C04-PNL-PLC-01", "desc": "PLC Panel", "cat": "B"}, {"sr": "502", "id": "C04-INS-PHA-01", "desc": "pH Analyser", "cat": "B"}, {"sr": "503", "id": "C04-INS-CLA-01", "desc": "Chlorine Analyser", "cat": "B"}, {"sr": "504", "id": "C04-INS-TBA-01", "desc": "Turbidity Analyser", "cat": "B"}, {"sr": "505", "id": "C04-INS-LVT-01", "desc": "Level Transmitter", "cat": "B"}, {"sr": "506", "id": "C04-INS-PRT-01", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "507", "id": "C04-INS-PRT-02", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "508", "id": "C04-INS-PRT-03", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "509", "id": "C04-INS-PGE-01", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "510", "id": "C04-INS-PGE-02", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "511", "id": "C04-INS-PGE-03", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "512", "id": "C04-INS-PGE-04", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "513", "id": "C04-INS-PGE-05", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "514", "id": "C04-INS-PGE-06", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "515", "id": "C04-INS-CPG-01", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "516", "id": "C04-INS-CPG-02", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "517", "id": "C04-INS-CPG-03", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "518", "id": "C04-INS-CPG-04", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "519", "id": "C04-INS-CPG-05", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "520", "id": "C04-INS-CPG-06", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "521", "id": "C04-INS-PSW-01", "desc": "Pressure Switch", "cat": "B"}, {"sr": "522", "id": "C04-INS-PSW-02", "desc": "Pressure Switch", "cat": "B"}, {"sr": "523", "id": "C04-INS-PSW-03", "desc": "Pressure Switch", "cat": "B"}, {"sr": "524", "id": "C04-INS-PSW-04", "desc": "Pressure Switch", "cat": "B"}, {"sr": "525", "id": "C04-INS-PSW-05", "desc": "Pressure Switch", "cat": "B"}, {"sr": "526", "id": "C04-INS-PSW-06", "desc": "Pressure Switch", "cat": "B"}, {"sr": "527", "id": "C04-INS-FLM-01", "desc": "Flow Meter", "cat": "B"}, {"sr": "528", "id": "C04-INS-FLM-02", "desc": "Flow Meter", "cat": "B"}, {"sr": "529", "id": "C04-INS-FLM-03", "desc": "Flow Meter", "cat": "B"}, {"sr": "530", "id": "C04-INS-FLM-04", "desc": "Flow Meter", "cat": "B"}]}, "dibulganj": {"label": "Dibulganj Pump House", "items": [{"sr": "531", "id": "C05-PMP-HSCP-01", "desc": "HSC Pump - 01", "cat": "B"}, {"sr": "532", "id": "C05-PMP-HSCP-02", "desc": "HSC Pump - 02", "cat": "B"}, {"sr": "533", "id": "C05-PMP-HSCP-03", "desc": "HSC Pump - 03", "cat": "B"}, {"sr": "534", "id": "C05-PMP-HSCP-04", "desc": "HSC Pump - 04", "cat": "B"}, {"sr": "535", "id": "C05-PMP-HSCP-05", "desc": "HSC Pump - 05", "cat": "B"}, {"sr": "536", "id": "C05-PMP-HSCP-06", "desc": "HSC Pump - 06", "cat": "B"}, {"sr": "537", "id": "C05-PMP-MOT-01", "desc": "Motor - 01", "cat": "B"}, {"sr": "538", "id": "C05-PMP-MOT-02", "desc": "Motor - 02", "cat": "B"}, {"sr": "539", "id": "C05-PMP-MOT-03", "desc": "Motor - 03", "cat": "B"}, {"sr": "540", "id": "C05-PMP-MOT-04", "desc": "Motor - 04", "cat": "B"}, {"sr": "541", "id": "C05-PMP-MOT-05", "desc": "Motor - 05", "cat": "B"}, {"sr": "542", "id": "C05-PMP-MOT-06", "desc": "Motor - 06", "cat": "B"}, {"sr": "543", "id": "C05-MEC-EOT-01", "desc": "EOT", "cat": "B"}, {"sr": "544", "id": "C05-VAL-MSV-01", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "545", "id": "C05-VAL-MSV-02", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "546", "id": "C05-VAL-MSV-03", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "547", "id": "C05-VAL-MSV-04", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "548", "id": "C05-VAL-MSV-05", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "549", "id": "C05-VAL-MSV-06", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "550", "id": "C05-VAL-MSV-07", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "551", "id": "C05-VAL-SLUV-01", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "552", "id": "C05-VAL-SLUV-02", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "553", "id": "C05-VAL-SLUV-03", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "554", "id": "C05-VAL-SLUV-04", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "555", "id": "C05-VAL-SLUV-05", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "556", "id": "C05-VAL-SLUV-06", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "557", "id": "C05-VAL-MBV-01", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "558", "id": "C05-VAL-MBV-02", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "559", "id": "C05-VAL-MBV-03", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "560", "id": "C05-VAL-MBV-04", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "561", "id": "C05-VAL-MNB-01", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "562", "id": "C05-VAL-MNB-02", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "563", "id": "C05-VAL-MNB-03", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "564", "id": "C05-VAL-MNB-04", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "565", "id": "C05-VAL-MNB-05", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "566", "id": "C05-VAL-MNB-06", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "567", "id": "C05-VAL-MNB-07", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "568", "id": "C05-VAL-MNB-08", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "569", "id": "C05-INS-EFM-01", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "570", "id": "C05-INS-EFM-02", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "571", "id": "C05-INS-EFM-03", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "572", "id": "C05-INS-EFM-04", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "573", "id": "C05-TRF-TRNF-01", "desc": "Transformer", "cat": "A"}, {"sr": "574", "id": "C05-TRF-STB-01", "desc": "Stabilizer", "cat": "A"}, {"sr": "575", "id": "C05-PWR-DG-01", "desc": "DG", "cat": "A"}, {"sr": "576", "id": "C05-PNL-HTP-01", "desc": "HT Panel", "cat": "A"}, {"sr": "577", "id": "C05-PNL-LTP-01", "desc": "LT Panel", "cat": "A"}, {"sr": "578", "id": "C05-PNL-UPS-01", "desc": "UPS", "cat": "A"}, {"sr": "579", "id": "C05-PNL-VDB-01", "desc": "Valve DB", "cat": "C"}, {"sr": "580", "id": "C05-PNL-VDB-02", "desc": "Valve DB", "cat": "C"}, {"sr": "581", "id": "C05-PNL-LDB-01", "desc": "Lighting DB", "cat": "C"}, {"sr": "582", "id": "C05-PNL-LDB-02", "desc": "Lighting DB", "cat": "C"}, {"sr": "583", "id": "C05-PNL-EFD-01", "desc": "Exhaust Fan DB", "cat": "C"}, {"sr": "584", "id": "C05-PNL-LPBS-01", "desc": "LPBS", "cat": "C"}, {"sr": "585", "id": "C05-PNL-LPBS-02", "desc": "LPBS", "cat": "C"}, {"sr": "586", "id": "C05-PNL-LPBS-03", "desc": "LPBS", "cat": "C"}, {"sr": "587", "id": "C05-PNL-LPBS-04", "desc": "LPBS", "cat": "C"}, {"sr": "588", "id": "C05-PNL-LPBS-05", "desc": "LPBS", "cat": "C"}, {"sr": "589", "id": "C05-PNL-LPBS-06", "desc": "LPBS", "cat": "C"}, {"sr": "590", "id": "C05-PNL-LCP-01", "desc": "LCP", "cat": "C"}, {"sr": "591", "id": "C05-PNL-LCP-02", "desc": "LCP", "cat": "C"}, {"sr": "592", "id": "C02-PNL-APFC-01", "desc": "APFC Panel", "cat": "A"}, {"sr": "593", "id": "C05-PNL-PLC-01", "desc": "PLC Panel", "cat": "B"}, {"sr": "594", "id": "C05-INS-PHA-01", "desc": "pH Analyser", "cat": "B"}, {"sr": "595", "id": "C05-INS-CLA-01", "desc": "Chlorine Analyser", "cat": "B"}, {"sr": "596", "id": "C05-INS-TBA-01", "desc": "Turbidity Analyser", "cat": "B"}, {"sr": "597", "id": "C05-INS-LVT-01", "desc": "Level Transmitter", "cat": "B"}, {"sr": "598", "id": "C05-INS-PRT-01", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "599", "id": "C05-INS-PRT-02", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "600", "id": "C05-INS-PRT-03", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "601", "id": "C05-INS-PGE-01", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "602", "id": "C05-INS-PGE-02", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "603", "id": "C05-INS-PGE-03", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "604", "id": "C05-INS-PGE-04", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "605", "id": "C05-INS-PGE-05", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "606", "id": "C05-INS-PGE-06", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "607", "id": "C05-INS-CPG-01", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "608", "id": "C05-INS-CPG-02", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "609", "id": "C05-INS-CPG-03", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "610", "id": "C05-INS-CPG-04", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "611", "id": "C05-INS-CPG-05", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "612", "id": "C05-INS-CPG-06", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "613", "id": "C05-INS-PSW-01", "desc": "Pressure Switch", "cat": "B"}, {"sr": "614", "id": "C05-INS-PSW-02", "desc": "Pressure Switch", "cat": "B"}, {"sr": "615", "id": "C05-INS-PSW-03", "desc": "Pressure Switch", "cat": "B"}, {"sr": "616", "id": "C05-INS-PSW-04", "desc": "Pressure Switch", "cat": "B"}, {"sr": "617", "id": "C05-INS-PSW-05", "desc": "Pressure Switch", "cat": "B"}, {"sr": "618", "id": "C05-INS-PSW-06", "desc": "Pressure Switch", "cat": "B"}, {"sr": "619", "id": "C05-INS-FLM-01", "desc": "Flow Meter", "cat": "B"}, {"sr": "620", "id": "C05-INS-FLM-02", "desc": "Flow Meter", "cat": "B"}, {"sr": "621", "id": "C05-INS-FLM-03", "desc": "Flow Meter", "cat": "B"}, {"sr": "622", "id": "C05-INS-FLM-04", "desc": "Flow Meter", "cat": "B"}]}, "lojhra": {"label": "Lojhra Pump House", "items": [{"sr": "623", "id": "C06-PMP-HSCP-01", "desc": "HSC Pump - 01", "cat": "B"}, {"sr": "624", "id": "C06-PMP-HSCP-02", "desc": "HSC Pump - 02", "cat": "B"}, {"sr": "625", "id": "C06-PMP-HSCP-03", "desc": "HSC Pump - 03", "cat": "B"}, {"sr": "626", "id": "C06-PMP-HSCP-04", "desc": "HSC Pump - 04", "cat": "B"}, {"sr": "627", "id": "C06-PMP-MOT-01", "desc": "Motor - 01", "cat": "B"}, {"sr": "628", "id": "C06-PMP-MOT-02", "desc": "Motor - 02", "cat": "B"}, {"sr": "629", "id": "C06-PMP-MOT-03", "desc": "Motor - 03", "cat": "B"}, {"sr": "630", "id": "C06-PMP-MOT-04", "desc": "Motor - 04", "cat": "B"}, {"sr": "631", "id": "C06-MEC-EOT-01", "desc": "EOT", "cat": "B"}, {"sr": "632", "id": "C06-VAL-MSV-01", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "633", "id": "C06-VAL-MSV-02", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "634", "id": "C06-VAL-MSV-03", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "635", "id": "C06-VAL-MSV-04", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "636", "id": "C06-VAL-MSV-05", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "637", "id": "C06-VAL-SLUV-01", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "638", "id": "C06-VAL-SLUV-02", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "639", "id": "C06-VAL-SLUV-03", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "640", "id": "C06-VAL-SLUV-04", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "641", "id": "C06-VAL-MBV-01", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "642", "id": "C06-VAL-MBV-02", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "643", "id": "C06-VAL-MBV-03", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "644", "id": "C06-VAL-MNB-01", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "645", "id": "C06-VAL-MNB-02", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "646", "id": "C06-VAL-MNB-03", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "647", "id": "C06-VAL-MNB-04", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "648", "id": "C06-VAL-MNB-05", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "649", "id": "C06-VAL-MNB-06", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "650", "id": "C06-INS-EFM-01", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "651", "id": "C06-INS-EFM-02", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "652", "id": "C06-INS-EFM-03", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "653", "id": "C06-TRF-TRNF-01", "desc": "Transformer", "cat": "A"}, {"sr": "654", "id": "C06-TRF-STB-01", "desc": "Stabilizer", "cat": "A"}, {"sr": "655", "id": "C06-PWR-DG-01", "desc": "DG", "cat": "A"}, {"sr": "656", "id": "C06-PNL-HTP-01", "desc": "HT Panel", "cat": "A"}, {"sr": "657", "id": "C06-PNL-LTP-01", "desc": "LT Panel", "cat": "A"}, {"sr": "658", "id": "C06-PNL-UPS-01", "desc": "UPS", "cat": "A"}, {"sr": "659", "id": "C06-PNL-VDB-01", "desc": "Valve DB", "cat": "C"}, {"sr": "660", "id": "C06-PNL-VDB-02", "desc": "Valve DB", "cat": "C"}, {"sr": "661", "id": "C06-PNL-LDB-01", "desc": "Lighting DB", "cat": "C"}, {"sr": "662", "id": "C06-PNL-LDB-02", "desc": "Lighting DB", "cat": "C"}, {"sr": "663", "id": "C06-PNL-EFD-01", "desc": "Exhaust Fan DB", "cat": "C"}, {"sr": "664", "id": "C06-PNL-LPBS-01", "desc": "LPBS", "cat": "C"}, {"sr": "665", "id": "C06-PNL-LPBS-02", "desc": "LPBS", "cat": "C"}, {"sr": "666", "id": "C06-PNL-LPBS-03", "desc": "LPBS", "cat": "C"}, {"sr": "667", "id": "C06-PNL-LPBS-04", "desc": "LPBS", "cat": "C"}, {"sr": "668", "id": "C06-PNL-LCP-01", "desc": "LCP", "cat": "C"}, {"sr": "669", "id": "C06-PNL-LCP-02", "desc": "LCP", "cat": "C"}, {"sr": "670", "id": "C06-PNL-PLC-01", "desc": "PLC Panel", "cat": "B"}, {"sr": "671", "id": "C06-INS-PHA-01", "desc": "pH Analyser", "cat": "B"}, {"sr": "672", "id": "C06-INS-CLA-01", "desc": "Chlorine Analyser", "cat": "B"}, {"sr": "673", "id": "C06-INS-TBA-01", "desc": "Turbidity Analyser", "cat": "B"}, {"sr": "674", "id": "C06-INS-LVT-01", "desc": "Level Transmitter", "cat": "B"}, {"sr": "675", "id": "C06-INS-PRT-01", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "676", "id": "C06-INS-PRT-02", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "677", "id": "C06-INS-PGE-01", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "678", "id": "C06-INS-PGE-02", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "679", "id": "C06-INS-PGE-03", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "680", "id": "C06-INS-PGE-04", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "681", "id": "C06-INS-CPG-01", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "682", "id": "C06-INS-CPG-02", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "683", "id": "C06-INS-CPG-03", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "684", "id": "C06-INS-CPG-04", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "685", "id": "C06-INS-PSW-01", "desc": "Pressure Switch", "cat": "B"}, {"sr": "686", "id": "C06-INS-PSW-02", "desc": "Pressure Switch", "cat": "B"}, {"sr": "687", "id": "C06-INS-PSW-03", "desc": "Pressure Switch", "cat": "B"}, {"sr": "688", "id": "C06-INS-PSW-04", "desc": "Pressure Switch", "cat": "B"}, {"sr": "689", "id": "C06-INS-FLM-01", "desc": "Flow Meter", "cat": "B"}, {"sr": "690", "id": "C06-INS-FLM-02", "desc": "Flow Meter", "cat": "B"}, {"sr": "691", "id": "C06-INS-FLM-03", "desc": "Flow Meter", "cat": "B"}]}, "lote": {"label": "Lote Pump House", "items": [{"sr": "692", "id": "C07-PMP-HSCP-01", "desc": "HSC Pump - 01", "cat": "B"}, {"sr": "693", "id": "C07-PMP-HSCP-02", "desc": "HSC Pump - 02", "cat": "B"}, {"sr": "694", "id": "C07-PMP-HSCP-03", "desc": "HSC Pump - 03", "cat": "B"}, {"sr": "695", "id": "C07-PMP-HSCP-04", "desc": "HSC Pump - 04", "cat": "B"}, {"sr": "696", "id": "C07-PMP-MOT-01", "desc": "Motor - 01", "cat": "B"}, {"sr": "697", "id": "C07-PMP-MOT-02", "desc": "Motor - 02", "cat": "B"}, {"sr": "698", "id": "C07-PMP-MOT-03", "desc": "Motor - 03", "cat": "B"}, {"sr": "699", "id": "C07-PMP-MOT-04", "desc": "Motor - 04", "cat": "B"}, {"sr": "700", "id": "C07-MEC-EOT-01", "desc": "EOT", "cat": "B"}, {"sr": "701", "id": "C07-VAL-MSV-01", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "702", "id": "C07-VAL-MSV-02", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "703", "id": "C07-VAL-MSV-03", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "704", "id": "C07-VAL-MSV-04", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "705", "id": "C07-VAL-MSV-05", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "706", "id": "C07-VAL-SLUV-01", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "707", "id": "C07-VAL-SLUV-02", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "708", "id": "C07-VAL-SLUV-03", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "709", "id": "C07-VAL-SLUV-04", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "710", "id": "C07-VAL-MBV-01", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "711", "id": "C07-VAL-MBV-02", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "712", "id": "C07-VAL-MBV-03", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "713", "id": "C07-VAL-MNB-01", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "714", "id": "C07-VAL-MNB-02", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "715", "id": "C07-VAL-MNB-03", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "716", "id": "C07-VAL-MNB-04", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "717", "id": "C07-VAL-MNB-05", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "718", "id": "C07-VAL-MNB-06", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "719", "id": "C07-INS-EFM-01", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "720", "id": "C07-INS-EFM-02", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "721", "id": "C07-INS-EFM-03", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "722", "id": "C07-TRF-TRNF-01", "desc": "Transformer", "cat": "A"}, {"sr": "723", "id": "C07-TRF-STB-01", "desc": "Stabilizer", "cat": "A"}, {"sr": "724", "id": "C07-PWR-DG-01", "desc": "DG", "cat": "A"}, {"sr": "725", "id": "C07-PNL-HTP-01", "desc": "HT Panel", "cat": "A"}, {"sr": "726", "id": "C07-PNL-LTP-01", "desc": "LT Panel", "cat": "A"}, {"sr": "727", "id": "C07-PNL-UPS-01", "desc": "UPS", "cat": "A"}, {"sr": "728", "id": "C07-PNL-VDB-01", "desc": "Valve DB", "cat": "C"}, {"sr": "729", "id": "C07-PNL-VDB-02", "desc": "Valve DB", "cat": "C"}, {"sr": "730", "id": "C07-PNL-LDB-01", "desc": "Lighting DB", "cat": "C"}, {"sr": "731", "id": "C07-PNL-LDB-02", "desc": "Lighting DB", "cat": "C"}, {"sr": "732", "id": "C07-PNL-EFD-01", "desc": "Exhaust Fan DB", "cat": "C"}, {"sr": "733", "id": "C07-PNL-LPBS-01", "desc": "LPBS", "cat": "C"}, {"sr": "734", "id": "C07-PNL-LPBS-02", "desc": "LPBS", "cat": "C"}, {"sr": "735", "id": "C07-PNL-LPBS-03", "desc": "LPBS", "cat": "C"}, {"sr": "736", "id": "C07-PNL-LPBS-04", "desc": "LPBS", "cat": "C"}, {"sr": "737", "id": "C07-PNL-LCP-01", "desc": "LCP", "cat": "C"}, {"sr": "738", "id": "C07-PNL-LCP-02", "desc": "LCP", "cat": "C"}, {"sr": "739", "id": "C07-PNL-PLC-01", "desc": "PLC Panel", "cat": "B"}, {"sr": "740", "id": "C07-INS-PHA-01", "desc": "pH Analyser", "cat": "B"}, {"sr": "741", "id": "C07-INS-CLA-01", "desc": "Chlorine Analyser", "cat": "B"}, {"sr": "742", "id": "C07-INS-TBA-01", "desc": "Turbidity Analyser", "cat": "B"}, {"sr": "743", "id": "C07-INS-LVT-01", "desc": "Level Transmitter", "cat": "B"}, {"sr": "744", "id": "C07-INS-PRT-01", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "745", "id": "C07-INS-PRT-02", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "746", "id": "C07-INS-PGE-01", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "747", "id": "C07-INS-PGE-02", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "748", "id": "C07-INS-PGE-03", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "749", "id": "C07-INS-PGE-04", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "750", "id": "C07-INS-CPG-01", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "751", "id": "C07-INS-CPG-02", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "752", "id": "C07-INS-CPG-03", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "753", "id": "C07-INS-CPG-04", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "754", "id": "C07-INS-PSW-01", "desc": "Pressure Switch", "cat": "B"}, {"sr": "755", "id": "C07-INS-PSW-02", "desc": "Pressure Switch", "cat": "B"}, {"sr": "756", "id": "C07-INS-PSW-03", "desc": "Pressure Switch", "cat": "B"}, {"sr": "757", "id": "C07-INS-PSW-04", "desc": "Pressure Switch", "cat": "B"}, {"sr": "758", "id": "C07-INS-FLM-01", "desc": "Flow Meter", "cat": "B"}, {"sr": "759", "id": "C07-INS-FLM-02", "desc": "Flow Meter", "cat": "B"}, {"sr": "760", "id": "C07-INS-FLM-03", "desc": "Flow Meter", "cat": "B"}]}, "bhadhra": {"label": "Bhadhra Pump House", "items": [{"sr": "761", "id": "C08-PMP-HSCP-01", "desc": "HSC Pump - 01", "cat": "B"}, {"sr": "762", "id": "C08-PMP-HSCP-02", "desc": "HSC Pump - 02", "cat": "B"}, {"sr": "763", "id": "C08-PMP-HSCP-03", "desc": "HSC Pump - 03", "cat": "B"}, {"sr": "764", "id": "C08-PMP-HSCP-04", "desc": "HSC Pump - 04", "cat": "B"}, {"sr": "765", "id": "C08-PMP-MOT-01", "desc": "Motor - 01", "cat": "B"}, {"sr": "766", "id": "C08-PMP-MOT-02", "desc": "Motor - 02", "cat": "B"}, {"sr": "767", "id": "C08-PMP-MOT-03", "desc": "Motor - 03", "cat": "B"}, {"sr": "768", "id": "C08-PMP-MOT-04", "desc": "Motor - 04", "cat": "B"}, {"sr": "769", "id": "C08-MEC-EOT-01", "desc": "EOT", "cat": "B"}, {"sr": "770", "id": "C08-VAL-MSV-01", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "771", "id": "C08-VAL-MSV-02", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "772", "id": "C08-VAL-MSV-03", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "773", "id": "C08-VAL-MSV-04", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "774", "id": "C08-VAL-MSV-05", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "775", "id": "C08-VAL-SLUV-01", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "776", "id": "C08-VAL-SLUV-02", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "777", "id": "C08-VAL-SLUV-03", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "778", "id": "C08-VAL-SLUV-04", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "779", "id": "C08-VAL-MBV-01", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "780", "id": "C08-VAL-MBV-02", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "781", "id": "C08-VAL-MBV-03", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "782", "id": "C08-VAL-MNB-01", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "783", "id": "C08-VAL-MNB-02", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "784", "id": "C08-VAL-MNB-03", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "785", "id": "C08-VAL-MNB-04", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "786", "id": "C08-VAL-MNB-05", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "787", "id": "C08-VAL-MNB-06", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "788", "id": "C08-INS-EFM-01", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "789", "id": "C08-INS-EFM-02", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "790", "id": "C08-INS-EFM-03", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "791", "id": "C08-TRF-TRNF-01", "desc": "Transformer", "cat": "A"}, {"sr": "792", "id": "C08-TRF-STB-01", "desc": "Stabilizer", "cat": "A"}, {"sr": "793", "id": "C08-PWR-DG-01", "desc": "DG", "cat": "A"}, {"sr": "794", "id": "C08-PNL-HTP-01", "desc": "HT Panel", "cat": "A"}, {"sr": "795", "id": "C08-PNL-LTP-01", "desc": "LT Panel", "cat": "A"}, {"sr": "796", "id": "C08-PNL-UPS-01", "desc": "UPS", "cat": "A"}, {"sr": "797", "id": "C08-PNL-VDB-01", "desc": "Valve DB", "cat": "C"}, {"sr": "798", "id": "C08-PNL-VDB-02", "desc": "Valve DB", "cat": "C"}, {"sr": "799", "id": "C08-PNL-LDB-01", "desc": "Lighting DB", "cat": "C"}, {"sr": "800", "id": "C08-PNL-LDB-02", "desc": "Lighting DB", "cat": "C"}, {"sr": "801", "id": "C08-PNL-EFD-01", "desc": "Exhaust Fan DB", "cat": "C"}, {"sr": "802", "id": "C08-PNL-LPBS-01", "desc": "LPBS", "cat": "C"}, {"sr": "803", "id": "C08-PNL-LPBS-02", "desc": "LPBS", "cat": "C"}, {"sr": "804", "id": "C08-PNL-LPBS-03", "desc": "LPBS", "cat": "C"}, {"sr": "805", "id": "C08-PNL-LPBS-04", "desc": "LPBS", "cat": "C"}, {"sr": "806", "id": "C08-PNL-LCP-01", "desc": "LCP", "cat": "C"}, {"sr": "807", "id": "C08-PNL-LCP-02", "desc": "LCP", "cat": "C"}, {"sr": "808", "id": "C08-PNL-PLC-01", "desc": "PLC Panel", "cat": "B"}, {"sr": "809", "id": "C08-INS-PHA-01", "desc": "pH Analyser", "cat": "B"}, {"sr": "810", "id": "C08-INS-CLA-01", "desc": "Chlorine Analyser", "cat": "B"}, {"sr": "811", "id": "C08-INS-TBA-01", "desc": "Turbidity Analyser", "cat": "B"}, {"sr": "812", "id": "C08-INS-LVT-01", "desc": "Level Transmitter", "cat": "B"}, {"sr": "813", "id": "C08-INS-PRT-01", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "814", "id": "C08-INS-PRT-02", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "815", "id": "C08-INS-PGE-01", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "816", "id": "C08-INS-PGE-02", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "817", "id": "C08-INS-PGE-03", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "818", "id": "C08-INS-PGE-04", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "819", "id": "C08-INS-CPG-01", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "820", "id": "C08-INS-CPG-02", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "821", "id": "C08-INS-CPG-03", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "822", "id": "C08-INS-CPG-04", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "823", "id": "C08-INS-PSW-01", "desc": "Pressure Switch", "cat": "B"}, {"sr": "824", "id": "C08-INS-PSW-02", "desc": "Pressure Switch", "cat": "B"}, {"sr": "825", "id": "C08-INS-PSW-03", "desc": "Pressure Switch", "cat": "B"}, {"sr": "826", "id": "C08-INS-PSW-04", "desc": "Pressure Switch", "cat": "B"}, {"sr": "827", "id": "C08-INS-FLM-01", "desc": "Flow Meter", "cat": "B"}, {"sr": "828", "id": "C08-INS-FLM-02", "desc": "Flow Meter", "cat": "B"}, {"sr": "829", "id": "C08-INS-FLM-03", "desc": "Flow Meter", "cat": "B"}, {"sr": "877", "id": "C09-PNL-PLC-01", "desc": "PLC Panel", "cat": "B"}, {"sr": "878", "id": "C09-INS-PHA-01", "desc": "pH Analyser", "cat": "B"}, {"sr": "879", "id": "C09-INS-CLA-01", "desc": "Chlorine Analyser", "cat": "B"}, {"sr": "880", "id": "C09-INS-TBA-01", "desc": "Turbidity Analyser", "cat": "B"}, {"sr": "881", "id": "C09-INS-LVT-01", "desc": "Level Transmitter", "cat": "B"}, {"sr": "882", "id": "C09-INS-PRT-01", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "883", "id": "C09-INS-PRT-02", "desc": "Pressure Transmitter", "cat": "B"}, {"sr": "884", "id": "C09-INS-PGE-01", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "885", "id": "C09-INS-PGE-02", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "886", "id": "C09-INS-PGE-03", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "887", "id": "C09-INS-PGE-04", "desc": "Pressure Gauge", "cat": "B"}, {"sr": "888", "id": "C09-INS-CPG-01", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "889", "id": "C09-INS-CPG-02", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "890", "id": "C09-INS-CPG-03", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "891", "id": "C09-INS-CPG-04", "desc": "Compound Pressure Gauge", "cat": "B"}, {"sr": "892", "id": "C09-INS-PSW-01", "desc": "Pressure Switch", "cat": "B"}, {"sr": "893", "id": "C09-INS-PSW-02", "desc": "Pressure Switch", "cat": "B"}, {"sr": "894", "id": "C09-INS-PSW-03", "desc": "Pressure Switch", "cat": "B"}, {"sr": "895", "id": "C09-INS-PSW-04", "desc": "Pressure Switch", "cat": "B"}, {"sr": "896", "id": "C09-INS-FLM-01", "desc": "Flow Meter", "cat": "B"}, {"sr": "897", "id": "C09-INS-FLM-02", "desc": "Flow Meter", "cat": "B"}, {"sr": "898", "id": "C09-INS-FLM-03", "desc": "Flow Meter", "cat": "B"}]}, "biyhwa": {"label": "Biyhwa Pump House", "items": [{"sr": "830", "id": "C09-PMP-HSCP-01", "desc": "HSC Pump - 01", "cat": "B"}, {"sr": "831", "id": "C09-PMP-HSCP-02", "desc": "HSC Pump - 02", "cat": "B"}, {"sr": "832", "id": "C09-PMP-HSCP-03", "desc": "HSC Pump - 03", "cat": "B"}, {"sr": "833", "id": "C09-PMP-HSCP-04", "desc": "HSC Pump - 04", "cat": "B"}, {"sr": "834", "id": "C09-PMP-MOT-01", "desc": "Motor - 01", "cat": "B"}, {"sr": "835", "id": "C09-PMP-MOT-02", "desc": "Motor - 02", "cat": "B"}, {"sr": "836", "id": "C09-PMP-MOT-03", "desc": "Motor - 03", "cat": "B"}, {"sr": "837", "id": "C09-PMP-MOT-04", "desc": "Motor - 04", "cat": "B"}, {"sr": "838", "id": "C09-MEC-EOT-01", "desc": "EOT", "cat": "B"}, {"sr": "839", "id": "C09-VAL-MSV-01", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "840", "id": "C09-VAL-MSV-02", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "841", "id": "C09-VAL-MSV-03", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "842", "id": "C09-VAL-MSV-04", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "843", "id": "C09-VAL-MSV-05", "desc": "Motorized Sluice Valves", "cat": "B"}, {"sr": "844", "id": "C09-VAL-SLUV-01", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "845", "id": "C09-VAL-SLUV-02", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "846", "id": "C09-VAL-SLUV-03", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "847", "id": "C09-VAL-SLUV-04", "desc": "Manual Sluice Valves", "cat": "C"}, {"sr": "848", "id": "C09-VAL-MBV-01", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "849", "id": "C09-VAL-MBV-02", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "850", "id": "C09-VAL-MBV-03", "desc": "Motorized Butterfly Valve", "cat": "B"}, {"sr": "851", "id": "C09-VAL-MNB-01", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "852", "id": "C09-VAL-MNB-02", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "853", "id": "C09-VAL-MNB-03", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "854", "id": "C09-VAL-MNB-04", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "855", "id": "C09-VAL-MNB-05", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "856", "id": "C09-VAL-MNB-06", "desc": "Manual Butterfly Valve", "cat": "C"}, {"sr": "857", "id": "C09-INS-EFM-01", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "858", "id": "C09-INS-EFM-02", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "859", "id": "C09-INS-EFM-03", "desc": "Electromagnetic Flow Meter", "cat": "B"}, {"sr": "860", "id": "C09-TRF-TRNF-01", "desc": "Transformer", "cat": "A"}, {"sr": "861", "id": "C09-TRF-STB-02", "desc": "Stabilizer", "cat": "A"}, {"sr": "862", "id": "C09-PWR-DG-01", "desc": "DG", "cat": "A"}, {"sr": "863", "id": "C09-PNL-HTP-01", "desc": "HT Panel", "cat": "A"}, {"sr": "864", "id": "C09-PNL-LTP-01", "desc": "LT Panel", "cat": "A"}, {"sr": "865", "id": "C09-PNL-UPS-01", "desc": "UPS", "cat": "A"}, {"sr": "866", "id": "C09-PNL-VDB-01", "desc": "Valve DB", "cat": "C"}, {"sr": "867", "id": "C09-PNL-VDB-02", "desc": "Valve DB", "cat": "C"}, {"sr": "868", "id": "C09-PNL-LDB-01", "desc": "Lighting DB", "cat": "C"}, {"sr": "869", "id": "C09-PNL-LDB-02", "desc": "Lighting DB", "cat": "C"}, {"sr": "870", "id": "C09-PNL-EFD-01", "desc": "Exhaust Fan DB", "cat": "C"}, {"sr": "871", "id": "C09-PNL-LPBS-01", "desc": "LPBS", "cat": "C"}, {"sr": "872", "id": "C09-PNL-LPBS-02", "desc": "LPBS", "cat": "C"}, {"sr": "873", "id": "C09-PNL-LPBS-03", "desc": "LPBS", "cat": "C"}, {"sr": "874", "id": "C09-PNL-LPBS-04", "desc": "LPBS", "cat": "C"}, {"sr": "875", "id": "C09-PNL-LCP-01", "desc": "LCP", "cat": "C"}, {"sr": "876", "id": "C09-PNL-LCP-02", "desc": "LCP", "cat": "C"}]}, "esr": {"label": "Distribution Network — ESR 1 to 15 (Valve Operators)", "items": [{"sr": "899", "id": "E01-INS-CLA-01", "desc": "[ESR-1] Chlorine Analyser", "cat": "B"}, {"sr": "900", "id": "E01-INS-LVT-01", "desc": "[ESR-1] Level Transmitter", "cat": "B"}, {"sr": "901", "id": "E01-INS-PRT-01", "desc": "[ESR-1] Pressure Transmitter", "cat": "B"}, {"sr": "902", "id": "E01-INS-FLM-01", "desc": "[ESR-1] Flow Meter", "cat": "B"}, {"sr": "903", "id": "E01-PWR-BAT-01", "desc": "[ESR-1] Battery, 150 AH", "cat": "B"}, {"sr": "904", "id": "E01-PWR-SOL-01", "desc": "[ESR-1] Solar Panel, 1 KW", "cat": "B"}, {"sr": "905", "id": "E01-PWR-INV-01", "desc": "[ESR-1] Inverter", "cat": "B"}, {"sr": "906", "id": "E01-PNL-RTU-01", "desc": "[ESR-1] RTU Panel", "cat": "B"}, {"sr": "907", "id": "E02-INS-CLA-01", "desc": "[ESR-2] Chlorine Analyser", "cat": "B"}, {"sr": "908", "id": "E02-INS-LVT-01", "desc": "[ESR-2] Level Transmitter", "cat": "B"}, {"sr": "909", "id": "E02-INS-PRT-01", "desc": "[ESR-2] Pressure Transmitter", "cat": "B"}, {"sr": "910", "id": "E02-INS-FLM-01", "desc": "[ESR-2] Flow Meter", "cat": "B"}, {"sr": "911", "id": "E02-PWR-BAT-01", "desc": "[ESR-2] Battery, 150 AH", "cat": "B"}, {"sr": "912", "id": "E02-PWR-SOL-01", "desc": "[ESR-2] Solar Panel, 1 KW", "cat": "B"}, {"sr": "913", "id": "E02-PWR-INV-01", "desc": "[ESR-2] Inverter", "cat": "B"}, {"sr": "914", "id": "E02-PNL-RTU-01", "desc": "[ESR-2] RTU Panel", "cat": "B"}, {"sr": "915", "id": "E03-INS-CLA-01", "desc": "[ESR-3] Chlorine Analyser", "cat": "B"}, {"sr": "916", "id": "E03-INS-LVT-01", "desc": "[ESR-3] Level Transmitter", "cat": "B"}, {"sr": "917", "id": "E03-INS-PRT-01", "desc": "[ESR-3] Pressure Transmitter", "cat": "B"}, {"sr": "918", "id": "E03-INS-FLM-01", "desc": "[ESR-3] Flow Meter", "cat": "B"}, {"sr": "919", "id": "E03-PWR-BAT-01", "desc": "[ESR-3] Battery, 150 AH", "cat": "B"}, {"sr": "920", "id": "E03-PWR-SOL-01", "desc": "[ESR-3] Solar Panel, 1 KW", "cat": "B"}, {"sr": "921", "id": "E03-PWR-INV-01", "desc": "[ESR-3] Inverter", "cat": "B"}, {"sr": "922", "id": "E03-PNL-RTU-01", "desc": "[ESR-3] RTU Panel", "cat": "B"}, {"sr": "923", "id": "E04-INS-CLA-01", "desc": "[ESR-4] Chlorine Analyser", "cat": "B"}, {"sr": "924", "id": "E04-INS-LVT-01", "desc": "[ESR-4] Level Transmitter", "cat": "B"}, {"sr": "925", "id": "E04-INS-PRT-01", "desc": "[ESR-4] Pressure Transmitter", "cat": "B"}, {"sr": "926", "id": "E04-INS-FLM-01", "desc": "[ESR-4] Flow Meter", "cat": "B"}, {"sr": "927", "id": "E04-PWR-BAT-01", "desc": "[ESR-4] Battery, 150 AH", "cat": "B"}, {"sr": "928", "id": "E04-PWR-SOL-01", "desc": "[ESR-4] Solar Panel, 1 KW", "cat": "B"}, {"sr": "929", "id": "E04-PWR-INV-01", "desc": "[ESR-4] Inverter", "cat": "B"}, {"sr": "930", "id": "E04-PNL-RTU-01", "desc": "[ESR-4] RTU Panel", "cat": "B"}, {"sr": "931", "id": "E05-INS-CLA-01", "desc": "[ESR-5] Chlorine Analyser", "cat": "B"}, {"sr": "932", "id": "E05-INS-LVT-01", "desc": "[ESR-5] Level Transmitter", "cat": "B"}, {"sr": "933", "id": "E05-INS-PRT-01", "desc": "[ESR-5] Pressure Transmitter", "cat": "B"}, {"sr": "934", "id": "E05-INS-FLM-01", "desc": "[ESR-5] Flow Meter", "cat": "B"}, {"sr": "935", "id": "E05-PWR-BAT-01", "desc": "[ESR-5] Battery, 150 AH", "cat": "B"}, {"sr": "936", "id": "E05-PWR-SOL-01", "desc": "[ESR-5] Solar Panel, 1 KW", "cat": "B"}, {"sr": "937", "id": "E05-PWR-INV-01", "desc": "[ESR-5] Inverter", "cat": "B"}, {"sr": "938", "id": "E05-PNL-RTU-01", "desc": "[ESR-5] RTU Panel", "cat": "B"}, {"sr": "939", "id": "E06-INS-CLA-01", "desc": "[ESR-6] Chlorine Analyser", "cat": "B"}, {"sr": "940", "id": "E06-INS-LVT-01", "desc": "[ESR-6] Level Transmitter", "cat": "B"}, {"sr": "941", "id": "E06-INS-PRT-01", "desc": "[ESR-6] Pressure Transmitter", "cat": "B"}, {"sr": "942", "id": "E06-INS-FLM-01", "desc": "[ESR-6] Flow Meter", "cat": "B"}, {"sr": "943", "id": "E06-PWR-BAT-01", "desc": "[ESR-6] Battery, 150 AH", "cat": "B"}, {"sr": "944", "id": "E06-PWR-SOL-01", "desc": "[ESR-6] Solar Panel, 1 KW", "cat": "B"}, {"sr": "945", "id": "E06-PWR-INV-01", "desc": "[ESR-6] Inverter", "cat": "B"}, {"sr": "946", "id": "E06-PNL-RTU-01", "desc": "[ESR-6] RTU Panel", "cat": "B"}, {"sr": "947", "id": "E07-INS-CLA-01", "desc": "[ESR-7] Chlorine Analyser", "cat": "B"}, {"sr": "948", "id": "E07-INS-LVT-01", "desc": "[ESR-7] Level Transmitter", "cat": "B"}, {"sr": "949", "id": "E07-INS-PRT-01", "desc": "[ESR-7] Pressure Transmitter", "cat": "B"}, {"sr": "950", "id": "E07-INS-FLM-01", "desc": "[ESR-7] Flow Meter", "cat": "B"}, {"sr": "951", "id": "E07-PWR-BAT-01", "desc": "[ESR-7] Battery, 150 AH", "cat": "B"}, {"sr": "952", "id": "E07-PWR-SOL-01", "desc": "[ESR-7] Solar Panel, 1 KW", "cat": "B"}, {"sr": "953", "id": "E07-PWR-INV-01", "desc": "[ESR-7] Inverter", "cat": "B"}, {"sr": "954", "id": "E07-PNL-RTU-01", "desc": "[ESR-7] RTU Panel", "cat": "B"}, {"sr": "955", "id": "E08-INS-CLA-01", "desc": "[ESR-8] Chlorine Analyser", "cat": "B"}, {"sr": "956", "id": "E08-INS-LVT-01", "desc": "[ESR-8] Level Transmitter", "cat": "B"}, {"sr": "957", "id": "E08-INS-PRT-01", "desc": "[ESR-8] Pressure Transmitter", "cat": "B"}, {"sr": "958", "id": "E08-INS-FLM-01", "desc": "[ESR-8] Flow Meter", "cat": "B"}, {"sr": "959", "id": "E08-PWR-BAT-01", "desc": "[ESR-8] Battery, 150 AH", "cat": "B"}, {"sr": "960", "id": "E08-PWR-SOL-01", "desc": "[ESR-8] Solar Panel, 1 KW", "cat": "B"}, {"sr": "961", "id": "E08-PWR-INV-01", "desc": "[ESR-8] Inverter", "cat": "B"}, {"sr": "962", "id": "E08-PNL-RTU-01", "desc": "[ESR-8] RTU Panel", "cat": "B"}, {"sr": "963", "id": "E09-INS-CLA-01", "desc": "[ESR-9] Chlorine Analyser", "cat": "B"}, {"sr": "964", "id": "E09-INS-LVT-01", "desc": "[ESR-9] Level Transmitter", "cat": "B"}, {"sr": "965", "id": "E09-INS-PRT-01", "desc": "[ESR-9] Pressure Transmitter", "cat": "B"}, {"sr": "966", "id": "E09-INS-FLM-01", "desc": "[ESR-9] Flow Meter", "cat": "B"}, {"sr": "967", "id": "E09-PWR-BAT-01", "desc": "[ESR-9] Battery, 150 AH", "cat": "B"}, {"sr": "968", "id": "E09-PWR-SOL-01", "desc": "[ESR-9] Solar Panel, 1 KW", "cat": "B"}, {"sr": "969", "id": "E09-PWR-INV-01", "desc": "[ESR-9] Inverter", "cat": "B"}, {"sr": "970", "id": "E09-PNL-RTU-01", "desc": "[ESR-9] RTU Panel", "cat": "B"}, {"sr": "971", "id": "E10-INS-CLA-01", "desc": "[ESR-10] Chlorine Analyser", "cat": "B"}, {"sr": "972", "id": "E10-INS-LVT-01", "desc": "[ESR-10] Level Transmitter", "cat": "B"}, {"sr": "973", "id": "E10-INS-PRT-01", "desc": "[ESR-10] Pressure Transmitter", "cat": "B"}, {"sr": "974", "id": "E10-INS-FLM-01", "desc": "[ESR-10] Flow Meter", "cat": "B"}, {"sr": "975", "id": "E10-PWR-BAT-01", "desc": "[ESR-10] Battery, 150 AH", "cat": "B"}, {"sr": "976", "id": "E10-PWR-SOL-01", "desc": "[ESR-10] Solar Panel, 1 KW", "cat": "B"}, {"sr": "977", "id": "E10-PWR-INV-01", "desc": "[ESR-10] Inverter", "cat": "B"}, {"sr": "978", "id": "E10-PNL-RTU-01", "desc": "[ESR-10] RTU Panel", "cat": "B"}, {"sr": "979", "id": "E11-INS-CLA-01", "desc": "[ESR-11] Chlorine Analyser", "cat": "B"}, {"sr": "980", "id": "E11-INS-LVT-01", "desc": "[ESR-11] Level Transmitter", "cat": "B"}, {"sr": "981", "id": "E11-INS-PRT-01", "desc": "[ESR-11] Pressure Transmitter", "cat": "B"}, {"sr": "982", "id": "E11-INS-FLM-01", "desc": "[ESR-11] Flow Meter", "cat": "B"}, {"sr": "983", "id": "E11-PWR-BAT-01", "desc": "[ESR-11] Battery, 150 AH", "cat": "B"}, {"sr": "984", "id": "E11-PWR-SOL-01", "desc": "[ESR-11] Solar Panel, 1 KW", "cat": "B"}, {"sr": "985", "id": "E11-PWR-INV-01", "desc": "[ESR-11] Inverter", "cat": "B"}, {"sr": "986", "id": "E11-PNL-RTU-01", "desc": "[ESR-11] RTU Panel", "cat": "B"}, {"sr": "987", "id": "E12-INS-CLA-01", "desc": "[ESR-12] Chlorine Analyser", "cat": "B"}, {"sr": "988", "id": "E12-INS-LVT-01", "desc": "[ESR-12] Level Transmitter", "cat": "B"}, {"sr": "989", "id": "E12-INS-PRT-01", "desc": "[ESR-12] Pressure Transmitter", "cat": "B"}, {"sr": "990", "id": "E12-INS-FLM-01", "desc": "[ESR-12] Flow Meter", "cat": "B"}, {"sr": "991", "id": "E12-PWR-BAT-01", "desc": "[ESR-12] Battery, 150 AH", "cat": "B"}, {"sr": "992", "id": "E12-PWR-SOL-01", "desc": "[ESR-12] Solar Panel, 1 KW", "cat": "B"}, {"sr": "993", "id": "E12-PWR-INV-01", "desc": "[ESR-12] Inverter", "cat": "B"}, {"sr": "994", "id": "E12-PNL-RTU-01", "desc": "[ESR-12] RTU Panel", "cat": "B"}, {"sr": "995", "id": "E13-INS-CLA-01", "desc": "[ESR-13] Chlorine Analyser", "cat": "B"}, {"sr": "996", "id": "E13-INS-LVT-01", "desc": "[ESR-13] Level Transmitter", "cat": "B"}, {"sr": "997", "id": "E13-INS-PRT-01", "desc": "[ESR-13] Pressure Transmitter", "cat": "B"}, {"sr": "998", "id": "E13-INS-FLM-01", "desc": "[ESR-13] Flow Meter", "cat": "B"}, {"sr": "999", "id": "E13-PWR-BAT-01", "desc": "[ESR-13] Battery, 150 AH", "cat": "B"}, {"sr": "1000", "id": "E13-PWR-SOL-01", "desc": "[ESR-13] Solar Panel, 1 KW", "cat": "B"}, {"sr": "1001", "id": "E13-PWR-INV-01", "desc": "[ESR-13] Inverter", "cat": "B"}, {"sr": "1002", "id": "E13-PNL-RTU-01", "desc": "[ESR-13] RTU Panel", "cat": "B"}, {"sr": "1003", "id": "E14-INS-CLA-01", "desc": "[ESR-14] Chlorine Analyser", "cat": "B"}, {"sr": "1004", "id": "E14-INS-LVT-01", "desc": "[ESR-14] Level Transmitter", "cat": "B"}, {"sr": "1005", "id": "E14-INS-PRT-01", "desc": "[ESR-14] Pressure Transmitter", "cat": "B"}, {"sr": "1006", "id": "E14-INS-FLM-01", "desc": "[ESR-14] Flow Meter", "cat": "B"}, {"sr": "1007", "id": "E14-PWR-BAT-01", "desc": "[ESR-14] Battery, 150 AH", "cat": "B"}, {"sr": "1008", "id": "E14-PWR-SOL-01", "desc": "[ESR-14] Solar Panel, 1 KW", "cat": "B"}, {"sr": "1009", "id": "E14-PWR-INV-01", "desc": "[ESR-14] Inverter", "cat": "B"}, {"sr": "1010", "id": "E14-PNL-RTU-01", "desc": "[ESR-14] RTU Panel", "cat": "B"}, {"sr": "1011", "id": "E15-INS-CLA-01", "desc": "[ESR-15] Chlorine Analyser", "cat": "B"}, {"sr": "1012", "id": "E15-INS-LVT-01", "desc": "[ESR-15] Level Transmitter", "cat": "B"}, {"sr": "1013", "id": "E15-INS-PRT-01", "desc": "[ESR-15] Pressure Transmitter", "cat": "B"}, {"sr": "1014", "id": "E15-INS-FLM-01", "desc": "[ESR-15] Flow Meter", "cat": "B"}, {"sr": "1015", "id": "E15-PWR-BAT-01", "desc": "[ESR-15] Battery, 150 AH", "cat": "B"}, {"sr": "1016", "id": "E15-PWR-SOL-01", "desc": "[ESR-15] Solar Panel, 1 KW", "cat": "B"}, {"sr": "1017", "id": "E15-PWR-INV-01", "desc": "[ESR-15] Inverter", "cat": "B"}, {"sr": "1018", "id": "E15-PNL-RTU-01", "desc": "[ESR-15] RTU Panel", "cat": "B"}]}};
+  const LOC_ORDER = ["wtp", "intake", "khadiya", "jamsila", "parasi", "dibulganj", "lojhra", "lote", "bhadhra", "biyhwa", "esr"];
+
+  const CREDS = [
+    { u:"pbwss-supervisor", p:"Supervisor@2026", role:"supervisor" },
+    { u:"pbwss-engineer",   p:"Engineer@2026",    role:"engineer" },
+    { u:"pbwss-ehs",        p:"Ehs@2026",         role:"ehs" },
+    { u:"wtp-intake-operator", p:"WtpIntake@2026", role:"operator", loc:["wtp","intake"] },
+    { u:"khadiya-operator",    p:"Khadiya@2026",    role:"operator", loc:["khadiya"] },
+    { u:"jamsila-operator",    p:"Jamsila@2026",    role:"operator", loc:["jamsila"] },
+    { u:"parasi-operator",     p:"Parasi@2026",     role:"operator", loc:["parasi"] },
+    { u:"dibulganj-operator",  p:"Dibulganj@2026",  role:"operator", loc:["dibulganj"] },
+    { u:"lojhra-operator",     p:"Lojhra@2026",     role:"operator", loc:["lojhra"] },
+    { u:"lote-operator",       p:"Lote@2026",       role:"operator", loc:["lote"] },
+    { u:"bhadhra-operator",    p:"Bhadhra@2026",    role:"operator", loc:["bhadhra"] },
+    { u:"biyhwa-operator",     p:"Biyhwa@2026",     role:"operator", loc:["biyhwa"] },
+    { u:"valve-operator",      p:"Valve@2026",      role:"operator", loc:["esr"] },
+  ];
+  // 10 operator logins (8 pump-house + combined WTP/Intake + valve operator) + supervisor + ehs + site engineer = 13 total
+  let currentUser = null;
+
+  let breakdown = {};       // { sr: {since, reason} }
+  let history = {};
+  let remarks = {};
+  let ppeLog = [];          // [{t, user, role, loc, helmet, jacket, shoes, status}]
+  const PPE_ITEMS = [ {key:'helmet', label:'Helmet'}, {key:'jacket', label:'Reflective Jacket'}, {key:'shoes', label:'Safety Shoes'} ];
+  let ppeAnswers = {};
+
+  async function logActivity(action, detail){
+    try{
+      const r = await window.storage.get('activity-log', true);
+      let log = r ? JSON.parse(r.value) : [];
+      const actor = currentUser ? (currentUser.role + (currentUser.loc? ':'+(Array.isArray(currentUser.loc)?currentUser.loc.join('+'):currentUser.loc):'')) : 'guest';
+      log.push({ t: new Date().toISOString(), actor, action, detail });
+      if(log.length > 300) log = log.slice(log.length-300);
+      await window.storage.set('activity-log', JSON.stringify(log), true);
+    }catch(e){}
+  }
+
+  function monthKey(d){ d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,'0'); }
+  function monthLabel(mk){
+    const [y,m] = mk.split("-");
+    const names = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return names[parseInt(m,10)-1] + " " + y;
+  }
+  function daysSince(iso){
+    if(!iso) return null;
+    const d = new Date(iso);
+    if(isNaN(d.getTime())) return null;
+    return Math.max(0, Math.floor((Date.now() - d.getTime()) / 86400000));
+  }
+
+  function locTotal(key){ return BY_LOC[key].items.length; }
+  function locBreakdownCount(key){ return BY_LOC[key].items.filter(it => breakdown[it.sr]).length; }
+  function locCriticalDownCount(key){ return BY_LOC[key].items.filter(it => it.cat==='A' && breakdown[it.sr]).length; }
+  function locAvail(key){
+    const t = locTotal(key), d = locBreakdownCount(key);
+    return t===0 ? 100 : Math.round(((t-d)/t)*1000)/10;
+  }
+  function projectTotals(){
+    let total=0, down=0, critDown=0;
+    LOC_ORDER.forEach(k=>{ total += locTotal(k); down += locBreakdownCount(k); critDown += locCriticalDownCount(k); });
+    return { total, down, critDown, working: total-down, avail: total===0?100:Math.round(((total-down)/total)*1000)/10 };
+  }
+  function colorFor(v){ if(v>=95) return "#4FA470"; if(v>80) return "#E8A33D"; return "#C2543F"; }
+
+  function renderAuthArea(){
+    const el = document.getElementById('authArea');
+    if(currentUser){
+      const label = currentUser.role==="operator"
+        ? (currentUser.loc.map(k=>BY_LOC[k].label).join(' / ') + " Operator")
+        : (currentUser.role==="ehs" ? "EHS" : currentUser.role.charAt(0).toUpperCase()+currentUser.role.slice(1));
+      const ppeBtn = `<button class="btn" onclick="openPpeModal()">PPE Check</button>`;
+      el.innerHTML = `<span class="role-badge">${label}</span>${ppeBtn}<button class="btn" onclick="doLogout()">Sign out</button>`;
+    } else {
+      el.innerHTML = `<button class="btn primary" onclick="openModal()">Sign In</button>`;
+    }
+  }
+  function openModal(){ document.getElementById('modalBackdrop').classList.add('show'); document.getElementById('modalError').textContent=''; }
+  function closeModal(){ document.getElementById('modalBackdrop').classList.remove('show'); }
+  document.getElementById('modalBackdrop').addEventListener('click', e=>{ if(e.target.id==='modalBackdrop') closeModal(); });
+  function tryLogin(){
+    const u = document.getElementById('uid').value.trim();
+    const p = document.getElementById('pwd').value;
+    const match = CREDS.find(c=>c.u===u && c.p===p);
+    if(match){
+      currentUser = { role: match.role, loc: match.loc || null, uid: match.u };
+      closeModal(); renderAuthArea(); renderLocGrid();
+      showToast("Signed in as " + match.role);
+      openPpeModal();
+    } else {
+      document.getElementById('modalError').textContent = 'Invalid username or password.';
+    }
+  }
+  function doLogout(){ currentUser=null; renderAuthArea(); renderLocGrid(); renderPpeTable(); showToast("Signed out"); }
+
+  function openPpeModal(){
+    ppeAnswers = {};
+    renderPpeFields();
+    document.getElementById('ppeError').textContent = '';
+    document.getElementById('ppeModalBackdrop').classList.add('show');
+  }
+  function closePpeModal(){ document.getElementById('ppeModalBackdrop').classList.remove('show'); }
+  function setPpeAnswer(key, val){ ppeAnswers[key] = val; renderPpeFields(); }
+  function renderPpeFields(){
+    const el = document.getElementById('ppeFields');
+    el.innerHTML = PPE_ITEMS.map(it=>{
+      const val = ppeAnswers[it.key];
+      return `<div class="ppe-row">
+        <span class="ppe-label">${it.label}</span>
+        <div class="ppe-toggle">
+          <button type="button" class="ppe-btn yes ${val===true?'active':''}" onclick="setPpeAnswer('${it.key}', true)">Yes</button>
+          <button type="button" class="ppe-btn no ${val===false?'active':''}" onclick="setPpeAnswer('${it.key}', false)">No</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  async function submitPpe(){
+    const missing = PPE_ITEMS.filter(it => ppeAnswers[it.key] === undefined);
+    if(missing.length){
+      document.getElementById('ppeError').textContent = 'Please answer Yes or No for every item.';
+      return;
+    }
+    const required = PPE_ITEMS.filter(it => ppeAnswers[it.key] === false).map(it=>it.label);
+    const locLabel = currentUser.role==='operator' ? currentUser.loc.map(k=>BY_LOC[k].label).join(' / ') : (currentUser.role==='ehs' ? 'EHS' : currentUser.role.charAt(0).toUpperCase()+currentUser.role.slice(1));
+    const record = {
+      t: new Date().toISOString(),
+      user: currentUser.uid,
+      role: currentUser.role,
+      loc: locLabel,
+      helmet: ppeAnswers.helmet,
+      jacket: ppeAnswers.jacket,
+      shoes: ppeAnswers.shoes,
+      status: required.length ? 'Required: ' + required.join(', ') : 'OK'
+    };
+    try{
+      const r = await window.storage.get('ppe-log', true);
+      ppeLog = r ? JSON.parse(r.value) : [];
+    }catch(e){ ppeLog = []; }
+    ppeLog.push(record);
+    if(ppeLog.length > 500) ppeLog = ppeLog.slice(ppeLog.length-500);
+    try{
+      await window.storage.set('ppe-log', JSON.stringify(ppeLog), true);
+    }catch(e){}
+    closePpeModal();
+    if(required.length){
+      showToast("PPE logged — missing: " + required.join(', '));
+    } else {
+      showToast("PPE check complete — all clear");
+    }
+    logActivity('ppe_check', locLabel + ' (' + currentUser.role + ') PPE check: ' + record.status);
+    renderPpeTable();
+  }
+  document.getElementById('ppeModalBackdrop').addEventListener('click', e=>{ if(e.target.id==='ppeModalBackdrop'){ /* PPE check is mandatory - do not allow dismiss without submitting */ } });
+
+  function renderPpeTable(){
+    const wrap = document.getElementById('ppeSection');
+    if(!wrap) return;
+    const canView = currentUser && (currentUser.role==='engineer' || currentUser.role==='ehs' || currentUser.role==='supervisor');
+    if(!canView){ wrap.style.display='none'; return; }
+    wrap.style.display='block';
+    const rows = ppeLog.slice().reverse().map(rec=>{
+      const chip = rec.status==='OK' ? `<span class="ppe-status-chip ok">OK</span>` : `<span class="ppe-status-chip req">${rec.status}</span>`;
+      const yn = v => v ? '<span style="color:var(--green-500);">Yes</span>' : '<span style="color:var(--red-500); font-weight:700;">No</span>';
+      return `<tr>
+        <td>${new Date(rec.t).toLocaleString('en-IN',{hour12:false})}</td>
+        <td class="name">${rec.user}</td>
+        <td class="role">${rec.role}</td>
+        <td>${rec.loc}</td>
+        <td>${yn(rec.helmet)}</td>
+        <td>${yn(rec.jacket)}</td>
+        <td>${yn(rec.shoes)}</td>
+        <td>${chip}</td>
+      </tr>`;
+    }).join('');
+    document.getElementById('ppeTableBody').innerHTML = rows || `<tr><td colspan="8" style="text-align:center; color:var(--concrete-300);">No PPE checks logged yet.</td></tr>`;
+  }
+  document.getElementById('pwd').addEventListener('keydown', e=>{ if(e.key==='Enter') tryLogin(); });
+
+  function renderProjectStats(){
+    const t = projectTotals();
+    const grid = document.getElementById('projectStats');
+    grid.innerHTML = `
+      <div class="stat-cell"><div class="n">${t.total}</div><div class="l">Total Equipment (11 sites)</div></div>
+      <div class="stat-cell"><div class="n" style="color:var(--red-500);">${t.down}</div><div class="l">In Breakdown</div></div>
+      <div class="stat-cell"><div class="n" style="color:var(--red-500);">${t.critDown}</div><div class="l">Critical (Category A) Down</div></div>
+      <div class="stat-cell"><div class="n" style="color:var(--green-500);">${t.working}</div><div class="l">Working</div></div>
+      <div class="stat-cell"><div class="n" style="color:${colorFor(t.avail)};">${t.avail}%</div><div class="l">Project Availability</div></div>
+      <div class="stat-cell"><div class="n" style="color:${colorFor(t.avail)};">${t.avail}%</div><div class="l">Project Reliability (uptime ratio)</div></div>
+    `;
+  }
+
+  function sparkPath(series, w, h){
+    if(series.length===0) return {points:'', dots:[]};
+    const min = 0, max = 100;
+    const stepX = series.length>1 ? w/(series.length-1) : 0;
+    const pts = series.map((s,i)=>{
+      const x = series.length>1 ? i*stepX : w/2;
+      const y = h - ((s.avail-min)/(max-min))*h;
+      return {x,y,avail:s.avail,month:s.month};
+    });
+    const line = pts.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    return {points: line, dots: pts};
+  }
+  function renderSpark(series, color){
+    const w=260, h=44;
+    const {points, dots} = sparkPath(series, w, h);
+    if(dots.length===0) return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"></svg>`;
+    const dotsSvg = dots.map(d=>`<circle cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="2.6" fill="${color}"></circle>`).join('');
+    const poly = dots.length>1 ? `<polyline points="${points}" fill="none" stroke="${color}" stroke-width="2"></polyline>` : '';
+    return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${poly}${dotsSvg}</svg>`;
+  }
+
+  function renderTrendChart(){
+    const series = history["PROJECT"] || [];
+    const svg = document.getElementById('trendChart');
+    const W=1000, H=180, PAD=30;
+    if(series.length===0){ svg.innerHTML=''; document.getElementById('trendNote').textContent='No data yet'; return; }
+    const stepX = series.length>1 ? (W-PAD*2)/(series.length-1) : 0;
+    const pts = series.map((s,i)=>{
+      const x = series.length>1 ? PAD+i*stepX : W/2;
+      const y = H-PAD - (s.avail/100)*(H-PAD*2);
+      return {x,y,...s};
+    });
+    let svgInner = `<line x1="${PAD}" y1="${H-PAD}" x2="${W-PAD}" y2="${H-PAD}" stroke="rgba(241,237,228,0.15)" stroke-width="1"/>`;
+    svgInner += `<line x1="${PAD}" y1="${PAD}" x2="${W-PAD}" y2="${PAD}" stroke="rgba(241,237,228,0.06)" stroke-dasharray="4 4" stroke-width="1"/>`;
+    svgInner += `<text x="${PAD}" y="${PAD-8}" fill="#B9C4C2" font-family="JetBrains Mono, monospace" font-size="10">100%</text>`;
+    svgInner += `<text x="${PAD}" y="${H-PAD+16}" fill="#B9C4C2" font-family="JetBrains Mono, monospace" font-size="10">0%</text>`;
+    if(pts.length>1){
+      const line = pts.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      svgInner += `<polyline points="${line}" fill="none" stroke="#5FA1C0" stroke-width="2.5"/>`;
+    }
+    pts.forEach(p=>{
+      svgInner += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${colorFor(p.avail)}"/>`;
+      svgInner += `<text x="${p.x.toFixed(1)}" y="${H-8}" fill="#B9C4C2" font-family="JetBrains Mono, monospace" font-size="9.5" text-anchor="middle">${monthLabel(p.month)}</text>`;
+    });
+    svg.innerHTML = svgInner;
+    document.getElementById('trendNote').textContent = series.length + " month" + (series.length>1?'s':'') + " recorded";
+  }
+
+  function cloudHtml(locKey, mk, avail){
+    const remarkKey = locKey + "-" + mk;
+    const existing = remarks[remarkKey];
+    const isEngineer = currentUser && currentUser.role==="engineer";
+    if(avail <= 80){
+      const body = existing && existing.type==='wrong'
+        ? `<p class="ctext">${existing.text}</p><p class="trend-note">Filed by Engineer · ${existing.savedAt||''}</p>`
+        : (isEngineer
+            ? `<textarea id="remark-${remarkKey}" placeholder="Explain what went wrong at ${BY_LOC[locKey].label} this month…"></textarea>
+               <button class="btn amber" style="margin-top:8px;" onclick="saveRemark('${locKey}','${mk}','wrong')">Save Note</button>`
+            : `<p class="ctext">Availability is at or below 80%. Awaiting Engineer sign-in to record what went wrong.</p>`);
+      return `<div class="cloud cloud-warn"><div class="ctitle">⚠ Availability ${avail}% — What went wrong?</div>${body}</div>`;
+    }
+    if(avail >= 100){
+      const body = existing && existing.type==='right'
+        ? `<p class="ctext">${existing.text}</p><p class="trend-note">Filed by Engineer · ${existing.savedAt||''}</p>`
+        : (isEngineer
+            ? `<textarea id="remark-${remarkKey}" placeholder="Note what went right at ${BY_LOC[locKey].label} this month…"></textarea>
+               <button class="btn amber" style="margin-top:8px;" onclick="saveRemark('${locKey}','${mk}','right')">Save Note</button>`
+            : `<p class="ctext">100% availability this month. Awaiting Engineer sign-in to record what went right.</p>`);
+      return `<div class="cloud cloud-good"><div class="ctitle">✓ Availability 100% — What went right?</div>${body}</div>`;
+    }
+    return '';
+  }
+
+  async function saveRemark(locKey, mk, type){
+    const remarkKey = locKey + "-" + mk;
+    const ta = document.getElementById('remark-'+remarkKey);
+    const text = ta ? ta.value.trim() : '';
+    if(!text){ showToast("Please write a note before saving"); return; }
+    remarks[remarkKey] = { type, text, savedAt: new Date().toLocaleString('en-IN'), author: currentUser.role };
+    try{
+      const r = await window.storage.set('engineer-remarks', JSON.stringify(remarks), true);
+      if(r){ showToast("Note saved"); logActivity('engineer_remark', 'Engineer filed "' + type + '" note for ' + BY_LOC[locKey].label + ' (' + mk + ')'); } else { showToast("Save failed"); }
+    }catch(e){ showToast("Save failed"); }
+    renderLocGrid();
+  }
+
+  function renderLocGrid(){
+    const grid = document.getElementById('locGrid'); grid.innerHTML = '';
+    const mk = monthKey();
+    const R = 22, C = 2*Math.PI*R;
+    const params = new URLSearchParams(window.location.search);
+    const openLoc = params.get('loc');
+    LOC_ORDER.forEach(key=>{
+      const loc = BY_LOC[key];
+      const total = locTotal(key), down = locBreakdownCount(key), avail = locAvail(key);
+      const critDown = locCriticalDownCount(key);
+      const col = colorFor(avail);
+      const canEdit = currentUser && currentUser.role==='operator' && Array.isArray(currentUser.loc) && currentUser.loc.includes(key);
+      const series = history[key] || [];
+
+      const rows = loc.items.map(it=>{
+        const rec = breakdown[it.sr];
+        const isDown = !!rec;
+        const ds = isDown ? daysSince(rec.since) : null;
+        const sinceBadge = isDown && ds!==null ? `<span class="cat-pill cat-A" style="margin-left:8px;">down ${ds}d</span>` : '';
+        const critBadge = it.cat==='A' ? `<span class="cat-pill cat-none" style="margin-left:6px; color:var(--steel-400);">Cat A</span>` : '';
+        const reasonTxt = isDown && rec.reason ? `<div class="trend-note" style="margin-top:2px;">Reason: ${rec.reason}</div>` : '';
+        const reasonInput = (canEdit && isDown) ? `<input class="reason-input" type="text" placeholder="Reason (optional)" data-reason-sr="${it.sr}" value="${rec && rec.reason ? rec.reason : ''}">` : '';
+        return `<div class="eq-row ${isDown?'down':''}">
+          <input type="checkbox" data-sr="${it.sr}" ${isDown?'checked':''} ${canEdit?'':'disabled'} onchange="toggleBreakdown('${it.sr}', this.checked)">
+          <span class="desc">${it.desc}${sinceBadge}${critBadge}${reasonTxt}</span>${reasonInput}<span class="eid">${it.id}</span>
+        </div>`;
+      }).join('');
+
+      const priorityBanner = critDown>0 ? `<div class="priority-banner">⚠ ${critDown} Category A (critical) item${critDown>1?'s':''} currently down at ${loc.label}</div>` : '';
+
+      const details = document.createElement('details');
+      details.className = 'loc-card';
+      if(openLoc===key) details.open = true;
+      details.innerHTML = `
+        <summary>
+          <div>
+            <div class="lname">${loc.label}</div>
+            <div class="lsub">${total} equipment · ${down} in breakdown${canEdit?' · you can edit':''}</div>
+          </div>
+          <div class="avail-ring">
+            <svg width="56" height="56" viewBox="0 0 56 56">
+              <circle cx="28" cy="28" r="${R}" fill="none" stroke="rgba(241,237,228,0.1)" stroke-width="5"/>
+              <circle cx="28" cy="28" r="${R}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round"
+                stroke-dasharray="${C}" stroke-dashoffset="${C-(avail/100)*C}" transform="rotate(-90 28 28)"/>
+            </svg>
+            <b>${avail}%</b>
+          </div>
+        </summary>
+        <div class="loc-body">
+          ${priorityBanner}
+          ${renderSpark(series, col)}
+          <div class="eq-list">${rows}</div>
+          ${canEdit ? `<button class="btn amber" style="margin-top:12px;" onclick="saveBreakdown('${key}')">Save Breakdown Status</button>` : `<p class="locked-note">Sign in as the ${loc.label} operator to update breakdown status.</p>`}
+          ${cloudHtml(key, mk, avail)}
+        </div>
+      `;
+      grid.appendChild(details);
+    });
+    if(openLoc){
+      setTimeout(()=>{ grid.scrollIntoView({behavior:'smooth', block:'start'}); }, 100);
+    }
+  }
+
+  function toggleBreakdown(sr, checked){
+    if(checked){
+      if(!breakdown[sr]) breakdown[sr] = { since: new Date().toISOString(), reason: '' };
+    } else {
+      delete breakdown[sr];
+    }
+    renderLocGrid();
+  }
+
+  async function saveBreakdown(locKey){
+    document.querySelectorAll('[data-reason-sr]').forEach(inp=>{
+      const sr = inp.dataset.reasonSr;
+      if(breakdown[sr]) breakdown[sr].reason = inp.value.trim();
+    });
+    try{
+      const r = await window.storage.set('breakdown-status', JSON.stringify(breakdown), true);
+      if(r){ showToast("Breakdown status saved for " + BY_LOC[locKey].label); logActivity('breakdown_update', BY_LOC[locKey].label + ' breakdown status updated by ' + currentUser.role); } else { showToast("Save failed"); }
+    }catch(e){ showToast("Save failed"); }
+    await recordMonthlySnapshot();
+    renderAll();
+  }
+
+  async function recordMonthlySnapshot(){
+    const mk = monthKey();
+    let changed = false;
+    LOC_ORDER.forEach(key=>{
+      if(!history[key]) history[key] = [];
+      const already = history[key].find(e=>e.month===mk);
+      const avail = locAvail(key);
+      if(already){ if(already.avail !== avail){ already.avail = avail; changed = true; } }
+      else { history[key].push({month:mk, avail}); changed = true; }
+    });
+    if(!history["PROJECT"]) history["PROJECT"] = [];
+    const pt = projectTotals();
+    const alreadyP = history["PROJECT"].find(e=>e.month===mk);
+    if(alreadyP){ if(alreadyP.avail !== pt.avail){ alreadyP.avail = pt.avail; changed = true; } }
+    else { history["PROJECT"].push({month:mk, avail:pt.avail}); changed = true; }
+    if(changed){
+      try{ await window.storage.set('availability-history', JSON.stringify(history), true); }catch(e){}
+    }
+  }
+
+  function showToast(msg){
+    const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'), 2600);
+  }
+  function tickSynced(){ const el=document.getElementById('syncedNote'); if(el) el.textContent = 'Synced ' + new Date().toLocaleTimeString('en-IN',{hour12:false}); }
+
+  function renderAll(){ renderProjectStats(); renderTrendChart(); renderLocGrid(); renderPpeTable(); }
+
+  async function loadData(){
+    try{ const r = await window.storage.get('breakdown-status', true); breakdown = r ? JSON.parse(r.value) : {}; }catch(e){ breakdown = {}; }
+    try{ const r = await window.storage.get('availability-history', true); history = r ? JSON.parse(r.value) : {}; }catch(e){ history = {}; }
+    try{ const r = await window.storage.get('engineer-remarks', true); remarks = r ? JSON.parse(r.value) : {}; }catch(e){ remarks = {}; }
+    try{ const r = await window.storage.get('ppe-log', true); ppeLog = r ? JSON.parse(r.value) : []; }catch(e){ ppeLog = []; }
+  }
+
+  async function refreshData(){
+    await loadData();
+    renderAll();
+    tickSynced();
+    showToast("Refreshed");
+  }
+
+  async function init(){
+    renderAuthArea();
+    await loadData();
+    await recordMonthlySnapshot();
+    renderAll();
+    tickSynced();
+  }
+  init();
+
+  document.addEventListener('keydown', e=>{
+    if(e.key==='Escape'){
+      const mb = document.getElementById('modalBackdrop');
+      if(mb && mb.classList.contains('show')) closeModal();
+    }
+  });
+</script>
+</body>
+</html>
